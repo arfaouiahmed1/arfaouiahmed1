@@ -414,7 +414,7 @@ pgvector
   <img src="assets/github-stats-light.png" alt="8 public repositories, 4 stars received; primary languages: Python: 3 repos, Kotlin: 2 repos, TypeScript: 2 repos, Jupyter Notebook: 1 repos." width="100%">
 </picture>
 
-<sub>Public owned repositories · primary-language counts · updated 2026-11-23 · [Data](docs/github-stats.json)</sub>
+<sub>Public owned repositories · primary-language counts · updated 2026-11-30 · [Data](docs/github-stats.json)</sub>
 <!-- github-stats:end -->
 
 ## 08 / Current direction
