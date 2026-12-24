@@ -15,7 +15,7 @@ AI and data science engineer. I build agents and models, and I measure how well 
 <a href="https://ahmed-arfaoui-portfolio.vercel.app/projects/open-web-catcher">
 <picture>
   <source media="(max-width: 600px)" srcset="assets/card-open-web-catcher-narrow.svg">
-  <img src="assets/card-open-web-catcher.svg" alt="Open Web Catcher: agents that collect evidence on the web, 97.6% of tool calls work, 73.7% of full runs." width="100%">
+  <img src="assets/card-open-web-catcher.svg" alt="Open Web Catcher: a team of agents, each with its own role, finds m3u8 streams to flag for beIN SPORTS." width="100%">
 </picture>
 </a>
 

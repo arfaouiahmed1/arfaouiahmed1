@@ -150,8 +150,8 @@ def move(cls, content, style=''):
 SITE = 'https://ahmed-arfaoui-portfolio.vercel.app'
 # Slug, title, scene, two caption lines and link. Figures come from the case studies on SITE.
 PROJECTS = [
-    ('open-web-catcher', 'Open Web Catcher', 'globe', 'agents that collect evidence on the web',
-     '97.6% of tool calls work, 73.7% of full runs', f'{SITE}/projects/open-web-catcher'),
+    ('open-web-catcher', 'Open Web Catcher', 'globe', 'a team of agents, each with its own role',
+     'finds m3u8 streams to flag for beIN SPORTS', f'{SITE}/projects/open-web-catcher'),
     ('pitwall-ml', 'PitWall ML', 'road', 'lap-time forecasts and pit-stop timing',
      '0.302 s mean error, baseline is 0.419 s', f'{SITE}/projects/pitwall-ml'),
     ('speech-emotion', 'Speech Emotion', 'voice', 'hears emotion in recorded speech',
@@ -176,7 +176,7 @@ SHADES = {
     'field': ('#3d5a1e', '#7fb83a', '#d5f28f'), 'ticker': ('#6b4a12', '#e3a02f', '#ffdf94'),
     'voice': ('#6b2a5b', '#e05fb4', '#ffbfe6'), 'blobs': ('#2f4d73', '#d6a648', '#ffe2a1'),
 }
-CARD_FRAMES = 24
+CARD_FRAMES = {'globe': 36}  # 24 for every other scene, at 6 frames a second
 
 
 def card(narrow, title, scene, first, second):
@@ -185,18 +185,19 @@ def card(narrow, title, scene, first, second):
     # On the wide card the scene fades out towards the text on its left.
     veil = None if narrow else lambda x: np.clip((x - .4) / .14, 0, 1)
     shades = (*SHADES[scene], '#ffffff')
-    frames = scenes3d.render(getattr(scenes3d, scene), cols, rows, focus, CARD_FRAMES, veil)
+    count = CARD_FRAMES.get(scene, 24)
+    frames = scenes3d.render(getattr(scenes3d, scene), cols, rows, focus, count, veil)
     body = []
     for i, levels in enumerate(frames):
         drawn = ''.join(f'<g fill="{shade}">' + ''.join(run(line, r) for r, line in enumerate(level) if line.strip()) + '</g>'
                         for shade, level in zip(shades, levels))
-        body.append(f'<g class="k{"" if i else " f0"}" style="animation-delay:{(i - CARD_FRAMES) / 6:.3f}s">{drawn}</g>')
+        body.append(f'<g class="k{"" if i else " f0"}" style="animation-delay:{(i - count) / 6:.3f}s">{drawn}</g>')
     longest = max(len(r.rstrip()) for r in pyfiglet.figlet_format(title, width=300).split('\n'))
     size = min(13, 472 / longest / .6)
     x, y = (24, 392) if narrow else (32, 150)
     body.append(figlet(x, y, title, round(size, 2), shades[2]))
     body.append(text(x, y + 112, first, FG, 19) + text(x, y + 141, second, MUTED, 17))
-    css = f'.k{{opacity:0;font-size:10px;animation:k 4s steps(1) infinite}}@keyframes k{{0%{{opacity:1}}{100 / CARD_FRAMES:.4f}%{{opacity:0}}}}'
+    css = f'.k{{opacity:0;font-size:10px;animation:k {count / 6:g}s steps(1) infinite}}@keyframes k{{0%{{opacity:1}}{100 / count:.4f}%{{opacity:0}}}}'
     return svg(width, height, body, f'{title}: {first}, {second}.', css)
 
 
