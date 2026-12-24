@@ -1,12 +1,14 @@
 """Build the README's animated ASCII graphics, each in a wide and a phone layout.
 
-Usage: pip install opencv-python-headless numpy && python scripts/build_scenes.py
+Usage: pip install opencv-python-headless numpy pyfiglet && python scripts/build_scenes.py
 All text lives here; repository languages and stars come from scripts/github-stats.json.
 """
 import json
 import math
 import random
 from html import escape
+
+import pyfiglet
 
 from portrait import ROOT, ascii_portrait
 
@@ -42,9 +44,9 @@ def svg(width, height, body, label, css=''):
             f'<rect width="{width}" height="{height}" rx="8" fill="{BG}"/>\n{"".join(body)}\n</svg>\n')
 
 
-def heading(width, title):
-    columns = int((width - 48) / 9)
-    return mono(24, 34, f'-- {title} '.ljust(columns, '-'), GREEN)
+def figlet(x, y, word, size, fill=GREEN, font='standard'):
+    rows = pyfiglet.figlet_format(word, font=font, width=300).rstrip().split('\n')
+    return ''.join(mono(x, round(y + i * size * 1.1, 1), row, fill, size) for i, row in enumerate(rows) if row.strip())
 
 
 def typed(index, content, step=.12):
@@ -52,7 +54,7 @@ def typed(index, content, step=.12):
 
 
 def hero(narrow):
-    width, height = (520, 990) if narrow else (1200, 650)
+    width, height = (520, 1220) if narrow else (1200, 650)
     dots = ''.join(f'<circle cx="{24 + i * 20}" cy="22" r="6" fill="{c}"/>' for i, c in enumerate(('#ff5f57', '#febc2e', '#28c840')))
     body = [dots, f'<path d="M0 44H{width}" stroke="{LINE}"/>']
     size, step, left = (9.5, 10.4, 21) if narrow else (10.6, 11.4, 24)
@@ -63,7 +65,11 @@ def hero(narrow):
             ('ml', 'PyTorch, scikit-learn, LightGBM'), ('agents', 'LangGraph, LangChain, Playwright'),
             ('backend', 'FastAPI, Django, PostgreSQL'), ('ops', 'Docker, Azure, Grafana'),
             ('status', 'looking for AI/ML engineering work')]
-    x, y = (24, 634) if narrow else (580, 128)
+    if narrow:
+        body.append(typed(0, figlet(24, 632, 'AHMED', 14) + figlet(24, 724, 'ARFAOUI', 14)))
+    else:
+        body.append(typed(0, figlet(580, 84, 'AHMED ARFAOUI', 12.5)))
+    x, y = (24, 838) if narrow else (580, 208)
     body.append(typed(1, text(x, y, 'ahmed@github:~$ whoami', GREEN, 17)))
     for i, (key, value) in enumerate(info):
         row = y + 34 + i * 30
@@ -85,7 +91,7 @@ def galaxy(narrow, data):
             t = rng.random()
             stars.append((t, arm + t * 3.6 + rng.gauss(0, .2), rng.gauss(0, 7), rng.gauss(0, 6),
                           rng.choice('@#*+' if t < .15 else '*+:..' if t < .55 else ':....')))
-    body = [heading(width, 'projects')]
+    body = [figlet(24, 26, 'projects', 11, font='small')]
     # Two identical arms, so turning half a circle loops seamlessly.
     for frame in range(FRAMES):
         turn = frame * math.pi / FRAMES
@@ -104,6 +110,8 @@ def galaxy(narrow, data):
             rows.append(mono(round(first * 8.4, 1), row * 15, line, colour, 14))
         body.append(f'<g class="f{"" if frame else " f0"}" style="animation-delay:{frame * .5 - FRAMES * .5:.1f}s">{"".join(rows)}</g>')
 
+    # Keep the stars from running through the title, which is drawn again on top.
+    body.append(f'<rect x="12" y="12" width="210" height="68" fill="{BG}"/>' + figlet(24, 26, 'projects', 11, font='small'))
     repos = {r['name']: r for r in data['repos']}
     if narrow:
         spots = [(135, 205), (385, 205), (135, 455), (385, 455), (135, 110), (385, 110), (135, 550), (385, 550), (260, 615)]
@@ -254,20 +262,20 @@ STOPS = [
 
 
 def journey(narrow):
-    width, height = (520, 640) if narrow else (1200, 300)
-    body = [heading(width, 'internship line')]
+    width, height = (520, 680) if narrow else (1200, 300)
+    body = [figlet(24, 26, 'internships', 11, font='small')]
     # The train waits at each station, then runs to the next one.
     step = 100 / len(STOPS)
     points = [(0, i * 96) if narrow else (i * 196, 0) for i in range(len(STOPS))]
     frames = ''.join(f'{i * step:.1f}%,{i * step + step * .6:.1f}%{{transform:translate({x}px,{y}px)}}' for i, (x, y) in enumerate(points))
     css = f'.train{{animation:ride 18s ease-in-out infinite}}@keyframes ride{{{frames}}}'
     if narrow:
-        body.append(''.join(mono(54, 76 + n * 16, '||', LINE) for n in range(33)))
+        body.append(''.join(mono(54, 106 + n * 16, '||', LINE) for n in range(33)))
         for i, (name, dates, first, second) in enumerate(STOPS):
-            y = 82 + i * 96
+            y = 112 + i * 96
             body.append(mono(49, y, '(o)', GREEN) + text(100, y, name, BLUE, 18, 'font-weight="bold"')
                         + text(300, y, dates, MUTED, 15) + text(100, y + 26, f'{first} {second}', FG, 16))
-        body.append(move('train', f'<rect x="42" y="66" width="42" height="36" fill="{BG}"/>' + art(['[##]', ' vv '], 45, 80, FG)))
+        body.append(move('train', f'<rect x="42" y="96" width="42" height="36" fill="{BG}"/>' + art(['[##]', ' vv '], 45, 110, FG)))
     else:
         body.append(mono(24, 150, '=' * 128, MUTED) + mono(24, 164, ' |  ' * 32, LINE))
         for i, (name, dates, first, second) in enumerate(STOPS):
