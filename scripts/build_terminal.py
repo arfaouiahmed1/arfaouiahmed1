@@ -1,6 +1,6 @@
 """Build the README's terminal portrait and repository galaxy as animated SVGs.
 
-Usage: pip install opencv-python-headless numpy && python scripts/build_terminal.py
+Usage: pip install opencv-python-headless numpy && python scripts/build_scenes.py
 Repository data comes from docs/github-stats.json; the profile text is below.
 """
 import json
@@ -14,6 +14,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 BG, BAR, FG, MUTED, GREEN, CYAN, AMBER = '#0d1117', '#161b22', '#e6edf3', '#7d8590', '#3fb950', '#56d4dd', '#e3b341'
+FRAMES = 16
 FONT = "ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace"
 OUTLINE = [(122, 205), (124, 140), (142, 95), (180, 68), (215, 63), (265, 75), (298, 115), (307, 160), (303, 213),
            (314, 212), (316, 262), (303, 272), (292, 315), (345, 335), (415, 370), (445, 460), (0, 460), (0, 366),
@@ -63,8 +64,11 @@ def window(width, height, title, body, label):
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}" role="img" aria-label="{escape(label)}" font-family="{FONT}">
 <style>
 .l{{animation:in .35s ease-out both}} .t{{animation:tw 4s ease-in-out infinite}} .c{{animation:bl 1.1s steps(1) infinite}}
+.f{{opacity:0;animation:fr 8s steps(1) infinite}} .b{{animation:bob 5s ease-in-out infinite}} .s{{animation:shoot 9s linear infinite both}} .scan{{animation:scan 6s linear infinite}}
+@keyframes fr{{0%{{opacity:1}} 6.25%{{opacity:0}}}} @keyframes bob{{50%{{transform:translateY(-7px)}}}} @keyframes scan{{from{{transform:translateY(0)}}to{{transform:translateY(580px)}}}}
+@keyframes shoot{{0%{{transform:translate(0,0);opacity:1}} 14%{{transform:translate(1330px,120px);opacity:1}} 15%,100%{{transform:translate(1330px,120px);opacity:0}}}}
 @keyframes in{{from{{opacity:0}}}} @keyframes tw{{50%{{opacity:.25}}}} @keyframes bl{{50%{{opacity:0}}}}
-@media (prefers-reduced-motion:reduce){{.l,.t,.c{{animation:none}}}}
+@media (prefers-reduced-motion:reduce){{.l,.t,.c,.f,.b,.s,.scan{{animation:none}} .f0{{opacity:1}} .s,.scan{{display:none}}}}
 </style>
 <rect width="{width}" height="{height}" rx="14" fill="{BG}"/>
 <path d="M0 14Q0 0 14 0H{width - 14}Q{width} 0 {width} 14V40H0Z" fill="{BAR}"/>
@@ -78,6 +82,7 @@ def terminal(data):
     body = [f'<g class="l" style="animation-delay:{i * .045:.2f}s">'
             + text(24, 68 + i * 11.4, row, '#c9d1d9', 10.6, 'textLength="520" lengthAdjust="spacingAndGlyphs"') + '</g>'
             for i, row in enumerate(ascii_portrait())]
+    body.append(f'<rect class="scan" x="20" y="48" width="528" height="12" fill="{GREEN}" opacity=".14"/>')
     repos = [r for r in data['repos'] if r['name'] != data['owner']]
     stars = sum(r['stars'] for r in repos)
     info = [
@@ -120,24 +125,33 @@ def terminal(data):
 def galaxy(data):
     rng = random.Random(7)
     cx, cy, cell_w, cell_h = 600, 330, 9, 15
-    cells = {}
-    # Two logarithmic spiral arms on a character grid, flattened into a disc.
+    stars = []
     for arm in (0, math.pi):
-        for _ in range(1500):
+        for _ in range(850):
             t = rng.random()
-            radius = 30 + 480 * t
-            angle = arm + t * 3.6 + rng.gauss(0, .22)
-            x = cx + radius * math.cos(angle) + rng.gauss(0, 10)
-            y = cy + radius * math.sin(angle) * .48 + rng.gauss(0, 7)
-            if 20 < x < 1180 and 60 < y < 600:
-                glyph = rng.choice('@#*+' if t < .15 else '*+:..' if t < .55 else ':....')
-                colour = AMBER if t < .12 else '#a5b4fc' if t < .5 else '#6e7681'
-                cells[(round(x / cell_w), round(y / cell_h))] = (glyph, colour)
+            stars.append((t, arm + t * 3.6 + rng.gauss(0, .2), rng.gauss(0, 9), rng.gauss(0, 6),
+                          rng.choice('@#*+' if t < .15 else '*+:..' if t < .55 else ':....')))
     body = []
-    for (gx, gy), (glyph, colour) in sorted(cells.items()):
-        twinkle = f'class="t" style="animation-delay:-{rng.random() * 4:.1f}s"' if rng.random() < .12 else ''
-        body.append(text(gx * cell_w, gy * cell_h, glyph, colour, 14, twinkle))
-
+    # Two identical arms, so turning half a circle loops seamlessly.
+    for frame in range(FRAMES):
+        turn = frame * math.pi / FRAMES
+        layers = {}
+        for t, angle, jx, jy, glyph in stars:
+            radius = 30 + 470 * t
+            x = cx + radius * math.cos(angle + turn) + jx
+            y = cy + radius * math.sin(angle + turn) * .46 + jy
+            if 20 < x < 1180 and 56 < y < 600:
+                colour = AMBER if t < .12 else '#a5b4fc' if t < .5 else '#6e7681'
+                layers.setdefault((round(y / cell_h), colour), {})[round(x / cell_w)] = glyph
+        rows = []
+        for (gy, colour), cells in sorted(layers.items()):
+            first, last = min(cells), max(cells)
+            line = ''.join(cells.get(i, ' ') for i in range(first, last + 1))
+            rows.append(text(first * cell_w, gy * cell_h, line, colour, 14,
+                             f'textLength="{len(line) * cell_w}" lengthAdjust="spacingAndGlyphs"'))
+        body.append(f'<g class="f{" f0" if not frame else ""}" style="animation-delay:{frame * .5 - FRAMES * .5:.1f}s">{"".join(rows)}</g>')
+    for i, (y, delay) in enumerate(((90, 0), (540, 3.5), (200, 6))):
+        body.append(f'<g class="s" style="animation-delay:{delay}s">{text(-90, y, "-----=*", FG, 14)}</g>')
     names = {r['name']: r for r in data['repos']}
     # (repository, label, x, y): projects featured in the README sit nearer the core.
     places = [
@@ -154,20 +168,11 @@ def galaxy(data):
         stars = repo['stars'] if repo else 0
         note = ' · '.join(filter(None, [language, f'★{stars}' if stars else None])) or 'browser agents'
         width = max(len(label) * 10, len(note) * 8) + 24
+        body.append(f'<g class="b" style="animation-delay:-{rng.random() * 5:.1f}s">')
         body.append(f'<rect x="{x - width / 2}" y="{y - 14}" width="{width}" height="50" rx="8" fill="{BG}" opacity=".88"/>')
         body.append(text(x, y + 6, f'✦ {label}', colours.get(language, FG), 16, 'text-anchor="middle" font-weight="bold"'))
-        body.append(text(x, y + 27, note, MUTED, 13, 'text-anchor="middle"'))
+        body.append(text(x, y + 27, note, MUTED, 13, 'text-anchor="middle"') + '</g>')
     body.append(f'<rect x="{cx - 62}" y="{cy - 14}" width="124" height="28" rx="8" fill="{BG}"/>')
     body.append(text(cx, cy + 6, '( ahmed )', AMBER, 18, 'text-anchor="middle" font-weight="bold"'))
     label = 'Spiral galaxy drawn in text characters with Ahmed Arfaoui at the centre and his projects as stars.'
     return window(1200, 620, 'ahmed@github: ~$ ls --galaxy projects/', '\n'.join(body), label)
-
-
-def main():
-    data = json.loads((ROOT / 'docs/github-stats.json').read_text())
-    (ROOT / 'assets/terminal.svg').write_text(terminal(data))
-    (ROOT / 'assets/galaxy.svg').write_text(galaxy(data))
-
-
-if __name__ == '__main__':
-    main()

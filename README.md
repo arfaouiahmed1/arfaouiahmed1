@@ -8,6 +8,8 @@ I'm an AI/ML engineer in Tunis. I work on browser agents, retrieval and ranking,
 
 <img src="assets/galaxy.svg" alt="Projects drawn as stars in a text-character galaxy. Each one is described below." width="100%">
 
+<img src="assets/pipelines.svg" alt="How data flows through the four main projects." width="100%">
+
 ### [Open Web Catcher](https://github.com/arfaouiahmed1/Open-Web-Catcher)
 
 Agents that browse dynamic pages and collect evidence you can inspect. A LangGraph orchestrator hands work to specialists for page classification, landing pages, hosting pages and embedded players. They drive an isolated browser through Playwright MCP, and each run is stored in PostgreSQL behind a FastAPI service with a Next.js console.
@@ -23,6 +25,8 @@ Lap-time forecasting with a race strategy simulator, built on Polars, LightGBM a
 On 3,931 test laps the MAE is 1.27 s. Conformal calibration raised coverage of the nominal 80% interval from 58.4% to 78.6%, and widened the mean interval from 1.20 s to 2.26 s.
 
 [Demo](https://arfaouiahmed1.github.io/PitWall-ML/) · [Metrics](https://github.com/arfaouiahmed1/PitWall-ML/blob/main/artifacts/champion/metrics.json)
+
+<img src="assets/calibration.svg" alt="PitWall ML calibration: coverage 58.4% to 78.6%, interval width 1.20 s to 2.26 s." width="100%">
 
 ### [HuntFlow](https://github.com/arfaouiahmed1/huntflow)
 
@@ -44,6 +48,8 @@ Matches CVs to jobs. BM25, PostgreSQL full-text and pgvector results are fused w
 
 ## Experience
 
+<img src="assets/gitlog.svg" alt="Career timeline drawn as a git log. Details below." width="100%">
+
 **Soft Stars**, AI & agentic systems engineering intern (Dec 2025 to Jun 2026, graduation internship)
 Built Open Web Catcher, moving an n8n and Puppeteer prototype to LangGraph, MCP, FastAPI and Next.js.
 
@@ -62,4 +68,8 @@ Engineering degree in Software Engineering (Data Science & AI), ESPRIT, 2022 to 
 
 ## Tools
 
+<img src="assets/languages.svg" alt="Primary languages across public projects." width="100%">
+
 Python, TypeScript, Java. PyTorch, scikit-learn, LightGBM, Polars. LangGraph, LangChain, Playwright. FastAPI, Django REST, PostgreSQL, SQLite. Docker, Azure, Prometheus, Grafana.
+
+<img src="assets/footer.svg" alt="Let's build." width="100%">
