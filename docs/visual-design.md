@@ -62,3 +62,7 @@ The toolkit now covers 34 named technologies across five grouped rows and seven 
 ### Logo correction and stats simplification
 
 Removed all placeholder monograms. Added published brand glyphs for LangChain, LangGraph, Gemini, Gemma, Mistral, Polars, CatBoost, and Ultralytics. Polars uses a charcoal backing for its white mark. Four libraries without verified assets remain text-only: LightGBM, FAISS, Sentence Transformers, and pgvector. The source inventory is in `stack-icons.json`; LobeHub attribution is retained in `lobe-icons-LICENSE.txt`. Enlarged stack rows for readability. Removed the duplicate stats table and explanatory accordion from both README and refresh renderer; a brief source caption and descriptive alt text remain.
+
+## README simplification, 2026-12-24
+
+The README now shows only the masthead image; section plates, link banners, stack tiles, diagrams and the stats cards are no longer referenced. The weekly stats workflow was removed with its section. The assets and `scripts/update_github_stats.py` remain in the repository, so the sections can be restored from git history. The inventory above describes the earlier layout.
