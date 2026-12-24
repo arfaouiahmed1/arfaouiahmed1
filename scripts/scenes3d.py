@@ -192,26 +192,55 @@ def ticker(g, t):
     return np.where(edge, .5, lum), (ink > .4) & (fold > .75), None
 
 
-def iris(g, t):
-    R = g.h * .47
-    r, a = np.hypot(g.x, g.y) / R, np.arctan2(g.y, g.x)
-    opening = .36 - .27 * np.cos(TAU * t)
-    turn = opening * 2.2
-    n = 8
-    sector = np.mod(a + turn, TAU / n) - TAU / n / 2
-    hole = r * np.cos(sector) < opening
-    # Blades: each edge is a line tangent to the opening, which gives the spiral overlap.
-    swirl = np.mod((a + turn + np.arccos(np.clip(opening / np.maximum(r, .01), -1, 1))) * n / TAU, 1)
-    lum = np.where(r < .84, .16 + .62 * swirl ** 1.6, 0)
-    lum = np.where((r < .84) & (swirl > .93), 1, lum)
-    rim = (r >= .84) & (r < 1)
-    lum = np.where(rim, .3 + .4 * np.clip(np.cos(a + 2.3), 0, 1) + .22 * (np.mod(a * 60 / TAU, 1) < .5), lum)
-    # Through the opening: sun over a ridge.
-    ridge = R * (.16 + .1 * np.sin(g.x / R * 7) + .07 * np.sin(g.x / R * 15 + 1))
-    sun = np.hypot(g.x - R * .16, g.y + R * .16) < R * .17
-    view = np.where(g.y > ridge, .4 + .25 * np.sin(g.x / 9 + g.y / 6), np.where(sun, 1, .04))
-    lum = np.where(hole, view, lum)
-    return np.clip(lum, 0, 1), hole & sun & (g.y <= ridge), None
+def voice(g, t):
+    """A spectrogram as a range of ridges, each hiding what stands behind it."""
+    lum, white = g.blank.copy(), np.zeros_like(g.x, bool)
+    s = g.x / (g.h * 1.05)
+    count = 9
+    for k in range(count):
+        near = (k + 1) / count
+        phase = TAU * t + k * .8
+        energy = sum(a * np.exp(-((s - c - .07 * np.sin(phase + n)) / w) ** 2) * (.55 + .45 * np.sin(phase * 1 + n * 2.1))
+                     for n, (a, c, w) in enumerate(((1, -.42, .13), (.8, -.1, .1), (.95, .2, .09), (.5, .5, .12))))
+        buzz = .05 * np.sin(s * 45 + k * 2) * energy
+        top = g.h * (-.27 + .7 * near) - g.h * .27 * (energy + buzz)
+        shown = np.abs(s) < .72 + .14 * near
+        below = shown & (g.y > top)
+        lum = np.where(below, np.clip(.02 + .16 * energy, 0, .2), lum)
+        white &= ~below
+        line = shown & (np.abs(g.y - top) < CELL_H * (.55 + .3 * energy))
+        lum = np.where(line, np.clip(.34 + .75 * energy * (.6 + .4 * near), 0, 1), lum)
+        white |= line & (energy > .82)
+    return lum, white, None
+
+
+def blobs(g, t):
+    """The three characters from the portfolio, wobbling, blinking and glancing around."""
+    lum, white = g.blank.copy(), np.zeros_like(g.x, bool)
+    trio = ((-.62, .06, .28, 11, .06), (0, -.02, .43, 8, .09), (.64, .08, .28, 5, .15))
+    for k, (x, y, size, petals, depth) in enumerate(trio if g.w > 1.8 * g.h else trio[1:2]):
+        phase = TAU * t + k * 2.1
+        dx = g.x - x * g.h
+        dy = g.y - g.h * (y + .035 * np.sin(phase))
+        r, a = np.hypot(dx, dy) / (size * g.h), np.arctan2(dy, dx)
+        edge = 1 + depth * np.sin(petals * a + phase) - depth
+        q = r / edge
+        dome = np.sqrt(np.clip(1 - q ** 2, 0, 1))
+        light = np.clip(.62 * dome - .42 * dx / (size * g.h) - .5 * dy / (size * g.h) + .34, .4, .86)
+        on = q < 1
+        lum = np.where(on, np.where(q > .8, light * .5, light * .85), lum)
+        look, shut = .07 * np.sin(phase), .86 < (t + k * .31) % 1 < .95
+        for side in (-1, 1):
+            ex, ey = dx / (size * g.h) - side * .3 - look, dy / (size * g.h) + .14
+            eye = (np.abs(ex) < .15) & (np.abs(ey) < .06) if shut else (ex / .16) ** 2 + (ey / .27) ** 2 < 1
+            lum = np.where(eye, 0, lum)
+            glint = (np.hypot(ex - .04, ey + .09) < .07) & (not shut)
+            lum = np.where(glint, 1, lum)
+            white |= glint
+        mx, my = dx / (size * g.h) - look, dy / (size * g.h) - .28
+        mouth = (my > 0) & ((mx / .3) ** 2 + (my / .27) ** 2 < 1)
+        lum = np.where(mouth, 0, lum)
+    return lum, white, None
 
 
 def render(scene, cols, rows, focus, frames, veil):

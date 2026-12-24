@@ -14,8 +14,8 @@ import pyfiglet
 import scenes3d
 from portrait import ROOT, ascii_portrait
 
-# One background, two text greys, one accent and one secondary colour.
-BG, LINE, FG, MUTED, GREEN, BLUE = '#0d1117', '#30363d', '#e6edf3', '#8b949e', '#3fb950', '#79c0ff'
+# One background, two text greys, and the gold and blue of the portfolio site.
+BG, LINE, FG, MUTED, GOLD, BLUE = '#0d1117', '#30363d', '#e6edf3', '#8b949e', '#e0b04f', '#94bbdf'
 FONT = "ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace"
 FRAMES = 16
 STYLE = '''
@@ -46,7 +46,7 @@ def svg(width, height, body, label, css=''):
             f'<rect width="{width}" height="{height}" rx="8" fill="{BG}"/>\n{"".join(body)}\n</svg>\n')
 
 
-def figlet(x, y, word, size, fill=GREEN, font='standard'):
+def figlet(x, y, word, size, fill=GOLD, font='standard'):
     rows = pyfiglet.figlet_format(word, font=font, width=300).rstrip().split('\n')
     return ''.join(mono(x, round(y + i * size * 1.1, 1), row, fill, size) for i, row in enumerate(rows) if row.strip())
 
@@ -72,12 +72,12 @@ def hero(narrow):
     else:
         body.append(typed(0, figlet(580, 84, 'AHMED ARFAOUI', 12.5)))
     x, y = (24, 838) if narrow else (580, 208)
-    body.append(typed(1, text(x, y, 'ahmed@github:~$ whoami', GREEN, 17)))
+    body.append(typed(1, text(x, y, 'ahmed@github:~$ whoami', GOLD, 17)))
     for i, (key, value) in enumerate(info):
         row = y + 34 + i * 30
         body.append(typed(i + 2, text(x, row, key, BLUE) + text(x + 100, row, value)))
     end = y + 34 + len(info) * 30 + 10
-    body.append(text(x, end, '$', GREEN) + f'<rect class="cursor" x="{x + 20}" y="{end - 14}" width="9" height="17" fill="{FG}"/>')
+    body.append(text(x, end, '$', GOLD) + f'<rect class="cursor" x="{x + 20}" y="{end - 14}" width="9" height="17" fill="{FG}"/>')
     label = 'ASCII portrait of Ahmed Arfaoui beside a list of role, location, focus and tools.'
     return svg(width, height, body, label)
 
@@ -103,7 +103,7 @@ def galaxy(narrow, data):
             x = cx + radius * math.cos(angle + turn) + jx
             y = cy + radius * math.sin(angle + turn) * squash + jy
             if 16 < x < width - 16 and 56 < y < height - 10:
-                colour = GREEN if t < .12 else BLUE if t < .5 else MUTED
+                colour = GOLD if t < .12 else BLUE if t < .5 else MUTED
                 layers.setdefault((round(y / 15), colour), {})[round(x / 8.4)] = glyph
         rows = []
         for (row, colour), cells in sorted(layers.items()):
@@ -147,21 +147,25 @@ def move(cls, content, style=''):
     return f'<g class="{cls}" style="{style}">{content}</g>'
 
 
+SITE = 'https://ahmed-arfaoui-portfolio.vercel.app'
+# Slug, title, scene, two caption lines and link. Figures come from the case studies on SITE.
 PROJECTS = [
-    ('open-web-catcher', 'Open Web Catcher', 'globe', 'browser agents that collect evidence', '126 runs, 97.6% tool-call success',
-     'https://github.com/arfaouiahmed1/Open-Web-Catcher'),
-    ('pitwall-ml', 'PitWall ML', 'road', 'lap-time forecasts and race strategy', '1.27 s mean error on 3931 test laps',
-     'https://github.com/arfaouiahmed1/PitWall-ML'),
-    ('huntflow', 'HuntFlow', 'radar', 'job applications from my own evidence', 'nothing moves on without my approval',
-     'https://github.com/arfaouiahmed1/huntflow'),
-    ('signalrank', 'SignalRank', 'ripple', 'matches CVs to jobs', 'BM25, full-text and vector search',
-     'https://github.com/arfaouiahmed1/signalrank'),
-    ('farmwise', 'FarmWise', 'field', 'crop and disease vision, a team project', 'YOLOv8, CatBoost, Gemma and FAISS',
-     'https://github.com/arfaouiahmed1/Data-Farmers-FarmWise-4DS3'),
-    ('newsbot', 'NewsBot AI', 'ticker', 'news app with a Gemini assistant', 'runs on sample articles',
-     'https://github.com/arfaouiahmed1/NewBot-AI'),
-    ('portfolio', 'Portfolio', 'iris', 'case studies and my photography', 'built with Next.js',
-     'https://ahmed-arfaoui-portfolio.vercel.app'),
+    ('open-web-catcher', 'Open Web Catcher', 'globe', 'agents that collect evidence on the web',
+     '97.6% of tool calls work, 73.7% of full runs', f'{SITE}/projects/open-web-catcher'),
+    ('pitwall-ml', 'PitWall ML', 'road', 'lap-time forecasts and pit-stop timing',
+     '0.302 s mean error, baseline is 0.419 s', f'{SITE}/projects/pitwall-ml'),
+    ('speech-emotion', 'Speech Emotion', 'voice', 'hears emotion in recorded speech',
+     'team project, 82.1% to 94.3% on EmoDB', f'{SITE}/projects/speech-emotion-recognition'),
+    ('signalrank', 'SignalRank', 'ripple', 'ranks job adverts against a CV',
+     'full-text plus vector search, in progress', f'{SITE}/projects/signalrank'),
+    ('farmwise', 'FarmWise', 'field', 'crop disease and weed detection',
+     'team project, 95% disease accuracy', f'{SITE}/projects/farmwise'),
+    ('huntflow', 'HuntFlow', 'radar', 'finds job adverts, drafts applications',
+     'records stay on my machine, in progress', f'{SITE}/projects/huntflow'),
+    ('newsbot', 'NewsBot AI', 'ticker', 'summarises news and explains its labels',
+     'team project, FLAN-T5 with LoRA and SHAP', f'{SITE}/projects/newsbot-ai'),
+    ('portfolio', 'Portfolio', 'blobs', 'case studies, photos and F1 mini-games',
+     'built with Next.js', SITE),
 ]
 
 
@@ -170,7 +174,7 @@ SHADES = {
     'globe': ('#1f4e79', '#3b8eea', '#9bd0ff'), 'road': ('#5c2b2e', '#e5534b', '#ffb3ad'),
     'radar': ('#1d5a2f', '#3fb950', '#a2f5b0'), 'ripple': ('#155e63', '#2bb3c0', '#9df1f5'),
     'field': ('#3d5a1e', '#7fb83a', '#d5f28f'), 'ticker': ('#6b4a12', '#e3a02f', '#ffdf94'),
-    'iris': ('#4b3a78', '#a37bf0', '#dcc8ff'),
+    'voice': ('#6b2a5b', '#e05fb4', '#ffbfe6'), 'blobs': ('#2f4d73', '#d6a648', '#ffe2a1'),
 }
 CARD_FRAMES = 24
 
@@ -226,14 +230,14 @@ def journey(narrow):
         body.append(''.join(mono(54, 106 + n * 16, '||', LINE) for n in range(33)))
         for i, (name, dates, first, second) in enumerate(STOPS):
             y = 112 + i * 96
-            body.append(mono(49, y, '(o)', GREEN) + text(100, y, name, BLUE, 18, 'font-weight="bold"')
+            body.append(mono(49, y, '(o)', GOLD) + text(100, y, name, BLUE, 18, 'font-weight="bold"')
                         + text(300, y, dates, MUTED, 15) + text(100, y + 26, f'{first} {second}', FG, 16))
         body.append(move('train', f'<rect x="42" y="96" width="42" height="36" fill="{BG}"/>' + art(['[##]', ' vv '], 45, 110, FG)))
     else:
         body.append(mono(24, 150, '=' * 128, MUTED) + mono(24, 164, ' |  ' * 32, LINE))
         for i, (name, dates, first, second) in enumerate(STOPS):
             x = 110 + i * 196
-            body.append(text(x, 196, '(o)', GREEN, 16, 'text-anchor="middle"'))
+            body.append(text(x, 196, '(o)', GOLD, 16, 'text-anchor="middle"'))
             for n, (line, colour) in enumerate(((name, BLUE), (dates, MUTED), (first, FG), (second, FG))):
                 body.append(text(x, 222 + n * 20, line, colour, 16 if n == 0 else 14, 'text-anchor="middle"'))
         train = art(['    o O', ' __||____   ____', '|  [][]  |-|[][]|>', " 'o----o'   'o--o'"], 14, 88, FG)
