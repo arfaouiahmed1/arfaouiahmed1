@@ -69,11 +69,8 @@ The README labels these as résumé/project-evaluation outcomes and does not gen
 - **Personal portfolio:** inspected `package.json`, `app/projects/page.tsx`, `app/content.ts`, and `app/components/MotionSystem.tsx`. Next.js/React/TypeScript, case-study pages, photography assets, scroll-driven CSS progress, IntersectionObserver reveals, and reduced-motion/progressive-enhancement paths are present. No three.js, GSAP, or Framer Motion claim is made.
 - **RepForge:** on-device ML and calibration remain incomplete/simulated; omitted from the main narrative.
 
-## Design and maintenance
+## Maintenance
 
-- Warm paper / graphite / cobalt / vermilion dither-print system with condensed display type and mono machine labels.
-- Raster-first local PNG plates, no remote font/script/widget dependency, and a generated raster masthead based on the supplied dither references.
-- Light/dark variants, descriptive alt text, and real Markdown claims; no visible animation is required.
 - Keep every metric tied to a source artifact or dated experience evidence. Re-run the audit when the source repositories or résumé change.
 
 ## Sources reviewed

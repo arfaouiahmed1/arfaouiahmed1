@@ -1,75 +1,48 @@
-<img src="assets/terminal.svg" alt="ASCII portrait of Ahmed Arfaoui, AI / ML Engineer in Tunis, beside a terminal profile. Stack: Python, TypeScript, LangGraph, PyTorch, FastAPI." width="100%">
+<picture>
+  <source media="(max-width: 600px)" srcset="assets/hero-narrow.svg">
+  <img src="assets/hero.svg" alt="ASCII portrait of Ahmed Arfaoui, AI / ML engineer in Tunis. Python, TypeScript, Java, PyTorch, LangGraph, FastAPI. Looking for AI/ML engineering work." width="100%">
+</picture>
 
-I'm an AI/ML engineer in Tunis. I work on browser agents, retrieval and ranking, and forecasting models, mostly in Python and TypeScript. I'm looking for AI/ML engineering work.
+I build browser agents, retrieval and ranking, and forecasting models.
 
 [Portfolio](https://ahmed-arfaoui-portfolio.vercel.app) · [LinkedIn](https://www.linkedin.com/in/ahmedarfaoui99/) · [Résumé](resume/Ahmed-Arfaoui-AI-ML-Engineer-Resume.pdf) · [Email](mailto:ahmedarfaoui2000@gmail.com)
 
-## Projects
+<picture>
+  <source media="(max-width: 600px)" srcset="assets/galaxy-narrow.svg">
+  <img src="assets/galaxy.svg" alt="A galaxy of projects: Open Web Catcher, PitWall ML, HuntFlow, SignalRank, FarmWise, NewsBot AI and others." width="100%">
+</picture>
 
-<img src="assets/galaxy.svg" alt="Projects drawn as stars in a text-character galaxy. Each one is described below." width="100%">
+<picture>
+  <source media="(max-width: 600px)" srcset="assets/pipelines-narrow.svg">
+  <img src="assets/pipelines.svg" alt="How data moves through Open Web Catcher, PitWall ML, HuntFlow and SignalRank." width="100%">
+</picture>
 
-<img src="assets/pipelines.svg" alt="How data flows through the four main projects." width="100%">
+**[Open Web Catcher](https://github.com/arfaouiahmed1/Open-Web-Catcher)** sends agents through dynamic pages to collect evidence. Over 126 runs in my internship evaluation, 97.6% of tool calls succeeded and a persisted run cost $0.152 on average. [Architecture](https://github.com/arfaouiahmed1/Open-Web-Catcher/blob/main/docs/wiki/Architecture.md)
 
-### [Open Web Catcher](https://github.com/arfaouiahmed1/Open-Web-Catcher)
+**[PitWall ML](https://github.com/arfaouiahmed1/PitWall-ML)** forecasts lap times, with a mean absolute error of 1.27 s on 3,931 test laps, and simulates race strategy. [Demo](https://arfaouiahmed1.github.io/PitWall-ML/) · [Metrics](https://github.com/arfaouiahmed1/PitWall-ML/blob/main/artifacts/champion/metrics.json)
 
-Agents that browse dynamic pages and collect evidence you can inspect. A LangGraph orchestrator hands work to specialists for page classification, landing pages, hosting pages and embedded players. They drive an isolated browser through Playwright MCP, and each run is stored in PostgreSQL behind a FastAPI service with a Next.js console.
+<picture>
+  <source media="(max-width: 600px)" srcset="assets/calibration-narrow.svg">
+  <img src="assets/calibration.svg" alt="Calibration raised interval coverage from 58.4% to 78.6% and widened the mean interval from 1.20 s to 2.26 s." width="100%">
+</picture>
 
-In the internship evaluation: 126 end-to-end runs, 97.6% tool-call success, $0.152 average cost per persisted run.
+**[HuntFlow](https://github.com/arfaouiahmed1/huntflow)** tracks job applications and drafts documents from my own evidence, and pauses for my approval. [Architecture](https://github.com/arfaouiahmed1/huntflow/blob/master/docs/ARCHITECTURE.md)
 
-[Architecture notes](https://github.com/arfaouiahmed1/Open-Web-Catcher/blob/main/docs/wiki/Architecture.md)
+**[SignalRank](https://github.com/arfaouiahmed1/signalrank)** matches CVs to jobs with BM25, full-text and vector search. Its scores over 500 jobs use weak labels from a single CV. [Demo](https://arfaouiahmed1.github.io/signalrank/) · [Evaluation](https://github.com/arfaouiahmed1/signalrank/blob/main/artifacts/metrics.json)
 
-### [PitWall ML](https://github.com/arfaouiahmed1/PitWall-ML)
+Earlier: [FarmWise](https://github.com/arfaouiahmed1/Data-Farmers-FarmWise-4DS3), a team project in crop and disease vision ([product video](https://youtu.be/Dbv44AOnYsQ), [technical demo](https://youtu.be/bAqBds2t3mg)); [NewsBot AI](https://github.com/arfaouiahmed1/NewBot-AI), a news app with a Gemini assistant, running on sample articles; and [my portfolio site](https://github.com/arfaouiahmed1/ahmed-arfaoui-portfolio).
 
-Lap-time forecasting with a race strategy simulator, built on Polars, LightGBM and FastAPI, with Prometheus and Grafana for drift monitoring.
+<picture>
+  <source media="(max-width: 600px)" srcset="assets/career-narrow.svg">
+  <img src="assets/career.svg" alt="IPEIB 2019 to 2022, ESPRIT engineering degree 2022 to 2026, internships at CMR Tunisie, ESPRIT, VERMEG and Soft Stars." width="100%">
+</picture>
 
-On 3,931 test laps the MAE is 1.27 s. Conformal calibration raised coverage of the nominal 80% interval from 58.4% to 78.6%, and widened the mean interval from 1.20 s to 2.26 s.
+<details>
+<summary>Internship results</summary>
 
-[Demo](https://arfaouiahmed1.github.io/PitWall-ML/) · [Metrics](https://github.com/arfaouiahmed1/PitWall-ML/blob/main/artifacts/champion/metrics.json)
+- **Soft Stars:** moved an n8n and Puppeteer prototype to LangGraph, MCP, FastAPI and Next.js.
+- **VERMEG:** converted 50+ XML security configurations to Java, with 90% accuracy on the evaluated set and about 95% less manual refactoring.
+- **ESPRIT:** compared six clustering approaches, improved silhouette score by 15% and kept inference under 200 ms.
+- **CMR Tunisie:** compared ARIMA, SARIMA, SARIMAX and Prophet forecasts on sales data.
 
-<img src="assets/calibration.svg" alt="PitWall ML calibration: coverage 58.4% to 78.6%, interval width 1.20 s to 2.26 s." width="100%">
-
-### [HuntFlow](https://github.com/arfaouiahmed1/huntflow)
-
-A local-first tool for finding jobs, drafting documents and tracking applications. It combines BM25 and vector search over my evidence (reciprocal rank fusion), checkpoints LangGraph workflows in SQLite, and waits for human review before going on. TypeScript and Next.js.
-
-[Architecture](https://github.com/arfaouiahmed1/huntflow/blob/master/docs/ARCHITECTURE.md)
-
-### [SignalRank](https://github.com/arfaouiahmed1/signalrank)
-
-Matches CVs to jobs. BM25, PostgreSQL full-text and pgvector results are fused with reciprocal rank fusion, with an optional cross-encoder rerank. It reports precision, recall, MRR and nDCG over 500 jobs. The relevance labels are weak and come from a single CV, so read the numbers as an experiment.
-
-[Demo](https://arfaouiahmed1.github.io/signalrank/) · [Evaluation](https://github.com/arfaouiahmed1/signalrank/blob/main/artifacts/metrics.json)
-
-### Earlier work
-
-- [FarmWise](https://github.com/arfaouiahmed1/Data-Farmers-FarmWise-4DS3): a collaborative agriculture platform. YOLOv8 for plant disease and weed/crop segmentation, Random Forest for crop recommendation, CatBoost for yield, and retrieval over treatment records with Gemma and FAISS. [Product video](https://youtu.be/Dbv44AOnYsQ), [technical demo](https://youtu.be/bAqBds2t3mg).
-- [NewsBot AI](https://github.com/arfaouiahmed1/NewBot-AI): a React news-analysis app with a Gemini assistant that cites its search sources. Dashboard articles and forecasts are sample data.
-- [Portfolio site](https://github.com/arfaouiahmed1/ahmed-arfaoui-portfolio): Next.js, with project case studies and my photography.
-
-## Experience
-
-<img src="assets/gitlog.svg" alt="Career timeline drawn as a git log. Details below." width="100%">
-
-**Soft Stars**, AI & agentic systems engineering intern (Dec 2025 to Jun 2026, graduation internship)
-Built Open Web Catcher, moving an n8n and Puppeteer prototype to LangGraph, MCP, FastAPI and Next.js.
-
-**VERMEG**, data science intern (Aug to Sep 2025)
-Converted 50+ XML security configurations to Java with Spring Boot and Spring AI. 90% conversion accuracy on the evaluated set and about 95% less manual refactoring for that workflow.
-
-**ESPRIT**, data science intern (Jun to Aug 2025)
-Built the FastAPI backend and data layer for an ML learning platform, with Gemini RAG for quizzes. Compared six clustering approaches, improved silhouette score by 15% and kept inference under 200 ms.
-
-**CMR Tunisie**, BI & data science intern (Jul to Aug 2024)
-Cleaned multi-source sales data and compared ARIMA, SARIMA, SARIMAX and Prophet forecasts.
-
-## Education
-
-Engineering degree in Software Engineering (Data Science & AI), ESPRIT, 2022 to 2026, Mention Excellent. Before that, the Mathematics and Physics preparatory cycle at IPEIB (2019 to 2022). It was a difficult stretch and I changed direction.
-
-## Tools
-
-<img src="assets/languages.svg" alt="Primary languages across public projects." width="100%">
-
-Python, TypeScript, Java. PyTorch, scikit-learn, LightGBM, Polars. LangGraph, LangChain, Playwright. FastAPI, Django REST, PostgreSQL, SQLite. Docker, Azure, Prometheus, Grafana.
-
-<img src="assets/footer.svg" alt="Let's build." width="100%">
+</details>
