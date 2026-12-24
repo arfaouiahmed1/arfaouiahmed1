@@ -1,10 +1,12 @@
-<img src="assets/header-dither.png" alt="Ahmed Arfaoui, AI / ML Engineer in Tunis. Agent systems, retrieval, predictive ML." width="100%">
+<img src="assets/terminal.svg" alt="ASCII portrait of Ahmed Arfaoui, AI / ML Engineer in Tunis, beside a terminal profile. Stack: Python, TypeScript, LangGraph, PyTorch, FastAPI." width="100%">
 
 I'm an AI/ML engineer in Tunis. I work on browser agents, retrieval and ranking, and forecasting models, mostly in Python and TypeScript. I'm looking for AI/ML engineering work.
 
 [Portfolio](https://ahmed-arfaoui-portfolio.vercel.app) · [LinkedIn](https://www.linkedin.com/in/ahmedarfaoui99/) · [Résumé](resume/Ahmed-Arfaoui-AI-ML-Engineer-Resume.pdf) · [Email](mailto:ahmedarfaoui2000@gmail.com)
 
 ## Projects
+
+<img src="assets/galaxy.svg" alt="Projects drawn as stars in a text-character galaxy. Each one is described below." width="100%">
 
 ### [Open Web Catcher](https://github.com/arfaouiahmed1/Open-Web-Catcher)
 
