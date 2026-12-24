@@ -1,4 +1,4 @@
-"""Turn the portrait photo into rows of ASCII characters."""
+"""Turn the portrait photo into a grid of ASCII characters and tones."""
 from pathlib import Path
 
 import cv2
@@ -16,6 +16,7 @@ RAMP = ' .`^",:;Il!i><~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$'
 
 
 def ascii_portrait(cols=112, rows=66):
+    """Return characters and tone (0 dark to 1 bright, -1 outside the person) for each cell."""
     image = cv2.imread(str(ROOT / 'scripts/portrait-source.jpg'))
     h, w = image.shape[:2]
     # GrabCut, seeded with a hand-traced outline of this photo (460 px coordinates).
@@ -44,5 +45,9 @@ def ascii_portrait(cols=112, rows=66):
     tone = np.clip((gray - face[0]) / (face[1] - face[0]), 0, 1) * (1 - .65 * fade)
     small = cv2.resize(tone[top:bottom, left:right], (cols, rows), interpolation=cv2.INTER_AREA)
     keep = cv2.resize(person[top:bottom, left:right].astype(np.float32), (cols, rows), interpolation=cv2.INTER_AREA)
-    return [''.join(RAMP[1 + int(small[y, x] ** 1.1 * (len(RAMP) - 2))] if keep[y, x] > .5 else ' '
-                    for x in range(cols)) for y in range(rows)]
+    # An S-curve pushes hair and shadow down and highlights up, so the face keeps its shape.
+    spread = np.clip((small - .06) / .9, 0, 1)
+    tone = spread ** 1.35 * (1 - .22 * np.sin(np.pi * spread))
+    chars = np.array(list(RAMP))[9 + (tone * (len(RAMP) - 10)).astype(int)]
+    inside = keep > .5
+    return np.where(inside, chars, ' '), np.where(inside, tone, -1)

@@ -6,33 +6,34 @@ mask of cells to draw in white. Every motion completes whole cycles, so the loop
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-CELL_W, CELL_H = 6, 11
+CELL_W, CELL_H = 6, 11.25
 RAMP = np.array(list(' .,:;i1tfLCG08@'))
 TAU = 2 * np.pi
 
 
 class Grid:
-    def __init__(self, cols, rows, focus):
+    def __init__(self, cols, rows, focus, cell=(CELL_W, CELL_H)):
         self.cols, self.rows = cols, rows
-        self.w, self.h = cols * CELL_W, rows * CELL_H
+        self.cw, self.ch = cell
+        self.w, self.h = cols * self.cw, rows * self.ch
         self.cx, self.cy = focus * self.w, self.h / 2
-        px, py = np.meshgrid((np.arange(cols) + .5) * CELL_W, (np.arange(rows) + .5) * CELL_H)
+        px, py = np.meshgrid((np.arange(cols) + .5) * self.cw, (np.arange(rows) + .5) * self.ch)
         self.x, self.y = px - self.cx, py - self.cy
         self.blank = np.zeros((rows, cols))
 
     def plot(self, lum, x, y, value):
         """Write point samples (pixels, relative to the focus), keeping the brightest per cell."""
-        c = np.floor((np.asarray(x) + self.cx) / CELL_W).astype(int)
-        r = np.floor((np.asarray(y) + self.cy) / CELL_H).astype(int)
+        c = np.floor((np.asarray(x) + self.cx) / self.cw).astype(int)
+        r = np.floor((np.asarray(y) + self.cy) / self.ch).astype(int)
         ok = (c >= 0) & (c < self.cols) & (r >= 0) & (r < self.rows)
         np.maximum.at(lum, (r[ok], c[ok]), np.broadcast_to(value, c.shape)[ok])
 
 
 def stamp(g, chars, white, rows, x, y, lit=True):
     """Place literal text on the grid, centred on (x, y); '~' leaves the scene showing through."""
-    top = int((y + g.cy) / CELL_H - len(rows) / 2)
+    top = int((y + g.cy) / g.ch - len(rows) / 2)
     for i, row in enumerate(rows):
-        left = int((x + g.cx) / CELL_W - len(row) / 2)
+        left = int((x + g.cx) / g.cw - len(row) / 2)
         for j, ch in enumerate(row):
             r, c = top + i, left + j
             if ch != '~' and 0 <= r < g.rows and 0 <= c < g.cols:
@@ -255,36 +256,110 @@ def blobs(g, t):
     return lum, white, None
 
 
-def render(scene, cols, rows, focus, frames, veil):
-    """Return, per frame, four character grids: dim, mid, bright and white."""
-    g = Grid(cols, rows, focus)
+def railway(g, t):
+    """A train seen from the side. It stays centred while the hills, poles and sleepers go by."""
+    wx, ground = g.x + g.cx, g.h * .38
+    lum, white, stamps = g.blank.copy(), np.zeros_like(g.x, bool), []
+    stars = np.random.default_rng(4).random(g.x.shape)
+    lum = np.where((stars > .985) & (g.y < 0), .12 + .3 * (stars * 1000 % 1), lum)
+    moon = np.hypot(g.x - g.w * .36, g.y + g.h * .3) / (g.h * .13)
+    lum = np.where(moon < 1, .55 + .4 * np.sqrt(np.clip(1 - moon ** 2, 0, 1)) - .25 * (np.sin(g.x * .22) * np.sin(g.y * .3) > .4), lum)
+    # Hills repeat exactly once across the scene per loop, and the nearer range moves faster.
+    for turns, base, height, shade in ((1, .12, .2, .1), (2, .26, .13, .2)):
+        s = TAU * (wx / g.w + turns * t)
+        ridge = g.h * base - g.h * height * (.5 + .3 * np.sin(s * 2 + turns) + .2 * np.sin(s * 5 + 2))
+        lum = np.where((g.y > ridge) & (g.y < ground), shade - .07 * (g.y > ridge + g.ch), lum)
+        lum = np.where(np.abs(g.y - ridge) < g.ch * .5, shade + .16, lum)
+    # Smoke leaves the chimney and thins out as it drifts back.
+    front = min(g.w * .36, 330)
+    for k in range(16):
+        age = (k / 16 + t * 4) % 1
+        px, py = front - 30 - age * 330, ground - 104 - 55 * age ** .6 + 5 * np.sin(k * 2.4)
+        puff = np.hypot(g.x - px, (g.y - py) * 1.2) / (8 + 26 * age)
+        lum = np.maximum(lum, np.where(puff < 1, (1 - puff ** 2) * .75 * (1 - age), 0))
+    lum = np.where(np.abs(g.y - ground) < g.ch * .5, .62, lum)
+    sleeper = np.mod(wx + t * 48 * 48, 48) < 20
+    lum = np.where((np.abs(g.y - ground - g.ch) < g.ch * .5) & sleeper, .3, lum)
+
+    def box(x0, x1, y0, y1):
+        return (g.x >= x0) & (g.x < x1) & (g.y >= ground - y1) & (g.y < ground - y0)
+
+    # Locomotive: boiler, chimney, dome, cab and cowcatcher.
+    boiler = box(front - 112, front, 26, 66)
+    lum = np.where(boiler, .25 + .65 * np.sin(np.pi * np.clip((ground - g.y - 22) / 48, 0, 1)) ** 1.5, lum)
+    lum = np.where(boiler & (np.mod(g.x - front, 36) < 6), .95, lum)
+    for x0, x1, y0, y1, v in ((-40, -22, 66, 88, .7), (-46, -16, 88, 100, .95), (-78, -58, 66, 80, .8), (-170, -112, 22, 92, .3),
+                              (-178, -104, 92, 103, .9), (-170, 6, 18, 28, .6), (0, 12, 32, 62, .9), (6, 26, 6, 18, .7)):
+        lum = np.where(box(front + x0, front + x1, y0, y1), v, lum)
+    window = box(front - 158, front - 126, 52, 80)
+    lum, white = np.where(window, 1, lum), white | window
+    beam = (g.x > front + 12) & (np.abs(ground - 48 - g.y) < 5 + (g.x - front) * .2)
+    lum = np.where(beam & (lum < .5), np.maximum(lum, .5 * np.exp(-(g.x - front) / 170)), lum)
+    # Coaches carry the stack.
+    x1, wheels = front - 184, [(front - 145, 17), (front - 95, 17), (front - 50, 17), (front - 8, 12)]
+    for name in ('PYTHON', 'REACT', 'JAVA', 'DOCKER', 'KOTLIN', 'SQL'):
+        x0 = x1 - 114
+        if x0 < -g.cx - 114:
+            break
+        lum = np.where(box(x0, x1, 18, 82), .24, lum)
+        lum = np.where(box(x0, x1, 18, 26) | box(x0, x0 + 4, 18, 82) | box(x1 - 4, x1, 18, 82), .55, lum)
+        lum = np.where(box(x0 - 4, x1 + 4, 82, 93), .85, lum)
+        lit = box(x0, x1, 54, 74) & (np.mod(g.x - x0, 28.5) > 7) & (np.mod(g.x - x0, 28.5) < 24)
+        lum, white = np.where(lit, 1, lum), white | lit
+        lum = np.where(box(x1, x1 + 12, 20, 30), .5, lum)
+        stamps.append(([f' {" ".join(name)} '], (x0 + x1) / 2, ground - 38))
+        wheels += [(x0 + 24, 12), (x1 - 24, 12)]
+        x1 = x0 - 12
+    for x, r in wheels:
+        d, a = np.hypot(g.x - x, g.y - ground + r) / r, np.arctan2(g.y - ground + r, g.x - x)
+        spokes = np.cos(a * 4 - TAU * t * 16) > .2
+        lum = np.where(d < 1.1, np.where(d > .68, .95, np.where(spokes, .75, .12)), lum)
+        white &= d >= 1.1
+    return np.clip(lum, 0, 1), white, [s for s in stamps if abs(s[1]) < g.cx - 26]
+
+
+def galaxy(g, t, reach, squash, arms):
+    """Brightness of a two-armed spiral. Half a turn maps it onto itself, which closes the loop."""
+    far, angle, jx, jy, glow = arms
+    radius = 14 + reach * far
+    lum = g.blank.copy()
+    g.plot(lum, radius * np.cos(angle + np.pi * t) + jx, radius * np.sin(angle + np.pi * t) * squash + jy, glow)
+    core = np.hypot(g.x, g.y / max(squash, .55)) / 46
+    return np.maximum(lum, np.clip(1.15 - core, 0, 1))
+
+
+def planet(g, t, x, y, radius, seed):
+    """A banded ball turning on its axis with one moon. Returns brightness and the cells it covers."""
+    dx, dy = (g.x - x) / radius, (g.y - y) / radius
+    d2 = dx ** 2 + dy ** 2
+    on = d2 < 1
+    z = np.sqrt(np.clip(1 - d2, 0, 1))
+    lon, lat = np.arctan2(dx, z) + TAU * t, np.arcsin(np.clip(dy, -1, 1))
+    bands = .62 + .2 * np.sin(lat * (5 + seed % 4) + .6 * np.sin(2 * lon + seed)) + .22 * (np.sin(lon * (1 + seed % 2) + seed) * np.cos(lat * 3 + seed) > .35)
+    lum = np.where(on, np.clip((.16 + .95 * np.clip(-.5 * dx - .5 * dy + .68 * z, 0, 1)) * bands, .1, 1), 0)
+    a = TAU * (t * (1 + seed % 2) + seed / 9)
+    mx, my, front = np.cos(a) * 1.5, np.sin(a) * .5, np.sin(a) > 0
+    moon = np.hypot(dx - mx, dy - my) < .17
+    moon = moon if front else moon & ~on
+    return np.where(moon, 1, lum), on | moon
+
+
+def render(scene, cols, rows, focus, frames, veil=None, cell=(CELL_W, CELL_H)):
+    """Yield (characters, shade level 0 to 3) grids for each frame. Level 3 is white."""
+    g = Grid(cols, rows, focus, cell)
     shade = np.ones((rows, cols)) if veil is None else veil(np.arange(cols) / cols)[None, :].repeat(rows, 0)
-    out = []
     for f in range(frames):
         lum, white, stamps = scene(g, f / frames)
         lum = np.clip(lum, 0, 1) * shade
-        chars = RAMP[np.minimum((lum * len(RAMP)).astype(int), len(RAMP) - 1)]
-        white = white & (shade > .6)
-        level = np.where(white, 3, np.where(lum < .3, 0, np.where(lum < .62, 1, 2)))
+        chars = characters(lum)
+        level = np.where(white & (shade > .6), 3, np.where(lum < .3, 0, np.where(lum < .62, 1, 2)))
         lit = np.zeros((rows, cols), bool)
         for item in stamps or []:
             before = chars.copy()
             stamp(g, chars, lit, *item)
             level = np.where(lit, 3, np.where(before != chars, 2, level))
-        out.append([[''.join(row).rstrip() for row in np.where(level == k, chars, ' ')] for k in range(4)])
-    return out
+        yield chars, level
 
 
-def planet(seed, cols=11, rows=6):
-    """A small shaded ball with bands, for the galaxy."""
-    out = []
-    for r in range(rows):
-        row = ''
-        for c in range(cols):
-            x, y = (c + .5) / cols * 2 - 1, (r + .5) / rows * 2 - 1
-            d = x * x + y * y
-            light = max(0, -.5 * x - .55 * y + .67 * max(0, 1 - d) ** .5)
-            band = .75 + .25 * np.sin(y * (4 + seed % 4) + x * (seed % 3) + seed)
-            row += RAMP[2 + int(min(.99, light * band) * (len(RAMP) - 2))] if d < 1 else ' '
-        out.append(row)
-    return out
+def characters(lum):
+    return RAMP[np.minimum((lum * len(RAMP)).astype(int), len(RAMP) - 1)]
