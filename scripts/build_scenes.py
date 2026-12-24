@@ -1,6 +1,6 @@
 """Build the README's animated ASCII graphics, each in a wide and a phone layout.
 
-Usage: pip install opencv-python-headless numpy pyfiglet && python scripts/build_scenes.py
+Usage: pip install opencv-python-headless numpy pillow pyfiglet && python scripts/build_scenes.py
 All text lives here; repository languages and stars come from scripts/github-stats.json.
 """
 import json
@@ -8,8 +8,10 @@ import math
 import random
 from html import escape
 
+import numpy as np
 import pyfiglet
 
+import scenes3d
 from portrait import ROOT, ascii_portrait
 
 # One background, two text greys, one accent and one secondary colour.
@@ -57,9 +59,9 @@ def hero(narrow):
     width, height = (520, 1220) if narrow else (1200, 650)
     dots = ''.join(f'<circle cx="{24 + i * 20}" cy="22" r="6" fill="{c}"/>' for i, c in enumerate(('#ff5f57', '#febc2e', '#28c840')))
     body = [dots, f'<path d="M0 44H{width}" stroke="{LINE}"/>']
-    size, step, left = (9.5, 10.4, 21) if narrow else (10.6, 11.4, 24)
+    size, step, left = (7.1, 7.9, 21) if narrow else (7.95, 8.6, 24)
     for i, row in enumerate(ascii_portrait()):
-        body.append(typed(i, mono(left, 74 + i * step, row, FG, size), .04))
+        body.append(typed(i, mono(left, 74 + i * step, row, FG, size), .03))
     info = [('name', 'Ahmed Arfaoui'), ('role', 'AI / ML Engineer'), ('based', 'Tunis, Tunisia'),
             ('focus', 'agents, retrieval, forecasting'), ('code', 'Python, TypeScript, Java'),
             ('ml', 'PyTorch, scikit-learn, LightGBM'), ('agents', 'LangGraph, LangChain, Playwright'),
@@ -82,8 +84,8 @@ def hero(narrow):
 
 def galaxy(narrow, data):
     rng = random.Random(7)
-    width, height = (520, 650) if narrow else (1200, 600)
-    cx, cy = width / 2, 330 if narrow else 320
+    width, height = (520, 810) if narrow else (1200, 640)
+    cx, cy = width / 2, 428 if narrow else 345
     reach, squash = (235, 1.15) if narrow else (480, .46)
     stars = []
     for arm in (0, math.pi):
@@ -113,23 +115,28 @@ def galaxy(narrow, data):
     # Keep the stars from running through the title, which is drawn again on top.
     body.append(f'<rect x="12" y="12" width="210" height="68" fill="{BG}"/>' + figlet(24, 26, 'projects', 11, font='small'))
     repos = {r['name']: r for r in data['repos']}
-    if narrow:
-        spots = [(135, 205), (385, 205), (135, 455), (385, 455), (135, 110), (385, 110), (135, 550), (385, 550), (260, 615)]
-    else:
-        spots = [(430, 245), (765, 260), (470, 420), (755, 405), (190, 170), (990, 160), (215, 505), (955, 505), (600, 100)]
-    names = [('Open-Web-Catcher', 'open-web-catcher'), ('PitWall-ML', 'pitwall-ml'), ('huntflow', 'huntflow'),
-             ('signalrank', 'signalrank'), ('Data-Farmers-FarmWise-4DS3', 'farmwise'), ('NewBot-AI', 'newsbot-ai'),
-             ('pursivo', 'pursivo'), ('RepForge', 'repforge'), ('awcc-controls', 'awcc-controls')]
-    for (name, label), (x, y) in zip(names, spots):
+    names = [('Open-Web-Catcher', 'open-web-catcher'), ('huntflow', 'huntflow'), ('pursivo', 'pursivo'),
+             ('PitWall-ML', 'pitwall-ml'), ('signalrank', 'signalrank'), ('RepForge', 'repforge'),
+             ('Data-Farmers-FarmWise-4DS3', 'farmwise'), ('NewBot-AI', 'newsbot-ai'), ('awcc-controls', 'awcc-controls')]
+    hues = ['#79c0ff', '#ffa657', '#d2a8ff', '#ff7b72', '#56d4dd', '#f778ba', '#7ee787', '#e3b341', '#a5b4fc']
+    # Every planet turns at the same rate, so their spacing on the orbits never closes up.
+    css, planets = '', []
+    for i, ((name, label), hue) in enumerate(zip(names, hues)):
+        rx, ry = ((76, 105), (175, 215), (192, 300))[i % 3] if narrow else ((250, 105), (395, 170), (505, 222))[i % 3]
+        spin = [f'{k * 2.5:g}%{{transform:translate({cx + rx * math.cos(math.tau * (i / 9 + k / 40)):.1f}px,'
+                f'{cy + ry * math.sin(math.tau * (i / 9 + k / 40)):.1f}px)}}' for k in range(41)]
+        css += f'.p{i}{{animation:o{i} 90s linear infinite}}@keyframes o{i}{{{"".join(spin)}}}'
         repo = repos.get(name)
         note = repo['language'] if repo else 'Python / TypeScript'
-        box = max(len(label) + 4, len(note)) * 9.6 + 20
-        body.append(f'<rect x="{x - box / 2}" y="{y - 14}" width="{box}" height="48" rx="6" fill="{BG}" stroke="{LINE}"/>')
-        body.append(text(x, y + 6, f'* {label}', FG, 16, 'text-anchor="middle" font-weight="bold"'))
-        body.append(text(x, y + 26, note, MUTED, 13, 'text-anchor="middle"'))
-    body.append(f'<rect x="{cx - 52}" y="{cy - 16}" width="104" height="30" rx="6" fill="{BG}"/>')
-    body.append(text(cx, cy + 5, '( me )', GREEN, 18, 'text-anchor="middle" font-weight="bold"'))
-    return svg(width, height, body, 'Projects as labelled stars in a rotating spiral galaxy made of text characters.')
+        ball = scenes3d.planet(i)
+        halo = f'stroke="{BG}" stroke-width="5" paint-order="stroke" text-anchor="middle"'
+        art_rows = ''.join(mono(-33, -36 + n * 11, row, hue, 10) for n, row in enumerate(ball))
+        x, y = cx + rx * math.cos(math.tau * i / 9), cy + ry * math.sin(math.tau * i / 9)
+        planets.append(f'<g class="p{i}" transform="translate({x:.1f} {y:.1f})"><circle cy="-10" r="33" fill="{BG}"/>{art_rows}'
+                       + text(0, 40, label, FG, 16, halo + ' font-weight="bold"') + text(0, 58, note, MUTED, 13, halo) + '</g>')
+    body += planets
+    body.append(text(cx, cy + 6, '( me )', FG, 20, f'text-anchor="middle" font-weight="bold" stroke="{BG}" stroke-width="7" paint-order="stroke"'))
+    return svg(width, height, body, 'My projects as planets orbiting a spiral galaxy, all drawn in text characters.', css)
 
 
 def art(rows, x=0, y=0, fill=MUTED, extra=''):
@@ -140,115 +147,61 @@ def move(cls, content, style=''):
     return f'<g class="{cls}" style="{style}">{content}</g>'
 
 
-# Each artwork draws into a 324 x 140 box and returns (svg, css).
-def spider():
-    web = [r"  \      |      /", r"   \ .---+---. /", r"    X    |    X", r"---+-+---+---+-+---",
-           r"    X    |    X", r"   / '---+---' \ ", r"  /      |      \ "]
-    body = art(web, 72, 16)
-    bug = f'<rect x="-3" y="-13" width="78" height="18" fill="{BG}"/>' + mono(0, 0, '/\\(oo)/\\', GREEN)
-    body += move('crawl', bug)
-    css = ('.crawl{transform:translate(120px,70px);animation:crawl 10s ease-in-out infinite}'
-           '@keyframes crawl{0%,100%{transform:translate(70px,34px)}25%{transform:translate(180px,50px)}'
-           '50%{transform:translate(132px,70px)}75%{transform:translate(84px,116px)}}')
-    return body, css
-
-
-def race():
-    track = ['.' + '-' * 30 + '.'] + ['|' + ' ' * 30 + '|'] * 4 + ["'" + '-' * 30 + "'"]
-    body = art(track, 18, 30) + art(['.' + '-' * 18 + '.', '|    PIT  WALL    |', "'" + '-' * 18 + "'"], 72, 48, LINE)
-    car = mono(-13, 5, 'o=o', GREEN, 15, 'font-weight="bold"')
-    body += move('lap', car)
-    css = ('.lap{transform:translate(40px,30px);animation:lap 4s linear infinite}'
-           '@keyframes lap{0%{transform:translate(36px,30px)}38%{transform:translate(282px,30px)}'
-           '50%{transform:translate(297px,115px)}88%{transform:translate(36px,115px)}100%{transform:translate(36px,30px)}}')
-    return body, css
-
-
-def gate():
-    body = art(['=' * 36], 0, 116) + art([' o ' * 12], 0, 133)
-    body += art(['.------.', '|  OK  |', "'-.  .-'", '  \\/'], 126, 8, BLUE)
-    for i in range(2):
-        letter = art(['.----.', r'| \/ |', "'----'"], 0, 72, FG)
-        body += move('mail', letter, f'animation-delay:{-i * 3}s')
-    css = ('.mail{animation:mail 6s linear infinite}'
-           '@keyframes mail{0%{transform:translateX(0)}30%,62%{transform:translateX(96px)}100%{transform:translateX(270px)}}')
-    return body, css
-
-
-def ranking():
-    bars = [('cv-a', 9, 2), ('cv-b', 22, 0), ('cv-c', 14, 1), ('cv-d', 5, 3)]
-    body, css = '', ''
-    for i, (name, score, rank) in enumerate(bars):
-        row = mono(36, 36 + i * 26, name, FG) + mono(90, 36 + i * 26, '#' * score, GREEN if rank == 0 else BLUE)
-        body += move(f'r{i}', row)
-        shift = (rank - i) * 26
-        css += (f'.r{i}{{animation:r{i} 6s ease-in-out infinite}}'
-                f'@keyframes r{i}{{0%,20%,100%{{transform:translateY(0)}}45%,85%{{transform:translateY({shift}px)}}}}')
-    return body, css
-
-
-def farm():
-    stages = [['      ', '      ', '  .   '], ['      ', '  v   ', '  |   '], ['  Y   ', r' \|/  ', '  |   '], [r' @Y@  ', r' \|/  ', '  |   ']]
-    body = ''
-    for n, stage in enumerate(stages):
-        plants = art([line * 6 for line in stage], 0, 82, GREEN)
-        body += move(f'g{" g3" if n == 3 else ""}', plants, f'animation-delay:{n * 2 - 8}s')
-    body += art(['^' * 36], 0, 133)
-    drone = art(['-o-   -o-', r'  \[#]/', '   : :'], 0, 14, BLUE)
-    body += move('drone', drone)
-    css = ('.g{opacity:0;animation:grow 8s steps(1) infinite}@keyframes grow{0%{opacity:1}25%{opacity:0}}'
-           '.drone{transform:translateX(100px);animation:fly 7s ease-in-out infinite alternate}'
-           '@keyframes fly{from{transform:translateX(0)}to{transform:translateX(240px)}}')
-    return body, css
-
-
-def ticker():
-    body = art(['.' + '-' * 34 + '.', '|  NEWSBOT            [ on air ]  |', '|' + '-' * 34 + '|', '|' + ' ' * 34 + '|',
-                '|' + '-' * 34 + '|', "'" + '-' * 34 + "'"], 0, 30)
-    strip = 'ask > summarise > compare > cite sources >   '
-    body += f'<svg x="9" y="66" width="306" height="24">{move("tick", mono(0, 17, strip * 3, FG))}</svg>'
-    css = f'.tick{{animation:tick 9s linear infinite}}@keyframes tick{{to{{transform:translateX(-{len(strip) * 9}px)}}}}'
-    return body, css
-
-
-def camera():
-    body = art(['      _______', ' ____|  [_]  |______', '|     .-----.    o  |', "|    /  .-.  \\      |",
-                '|   |  ( O )  |     |', "|    \\  '-'  /      |", "|_____'-----'_______|"], 66, 32, FG)
-    body += move('flash', art([r'\ | /', '-- * --', r'/ | \ '], 243, 16, GREEN))
-    css = '.flash{animation:flash 3s steps(1) infinite}@keyframes flash{0%{opacity:1}12%{opacity:0}24%{opacity:1}36%,100%{opacity:0}}'
-    return body, css
-
-
 PROJECTS = [
-    ('open-web-catcher', 'Open Web Catcher', spider, 'browser agents that collect evidence', '126 runs, 97.6% tool-call success',
+    ('open-web-catcher', 'Open Web Catcher', 'globe', 'browser agents that collect evidence', '126 runs, 97.6% tool-call success',
      'https://github.com/arfaouiahmed1/Open-Web-Catcher'),
-    ('pitwall-ml', 'PitWall ML', race, 'lap-time forecasts and race strategy', '1.27 s mean error on 3931 test laps',
+    ('pitwall-ml', 'PitWall ML', 'road', 'lap-time forecasts and race strategy', '1.27 s mean error on 3931 test laps',
      'https://github.com/arfaouiahmed1/PitWall-ML'),
-    ('huntflow', 'HuntFlow', gate, 'job applications from my own evidence', 'nothing moves on without my approval',
+    ('huntflow', 'HuntFlow', 'radar', 'job applications from my own evidence', 'nothing moves on without my approval',
      'https://github.com/arfaouiahmed1/huntflow'),
-    ('signalrank', 'SignalRank', ranking, 'matches CVs to jobs', 'BM25, full-text and vector search',
+    ('signalrank', 'SignalRank', 'ripple', 'matches CVs to jobs', 'BM25, full-text and vector search',
      'https://github.com/arfaouiahmed1/signalrank'),
-    ('farmwise', 'FarmWise', farm, 'crop and disease vision, a team project', 'YOLOv8, CatBoost, Gemma and FAISS',
+    ('farmwise', 'FarmWise', 'field', 'crop and disease vision, a team project', 'YOLOv8, CatBoost, Gemma and FAISS',
      'https://github.com/arfaouiahmed1/Data-Farmers-FarmWise-4DS3'),
-    ('newsbot', 'NewsBot AI', ticker, 'news app with a Gemini assistant', 'runs on sample articles',
+    ('newsbot', 'NewsBot AI', 'ticker', 'news app with a Gemini assistant', 'runs on sample articles',
      'https://github.com/arfaouiahmed1/NewBot-AI'),
-    ('portfolio', 'Portfolio', camera, 'case studies and my photography', 'built with Next.js',
+    ('portfolio', 'Portfolio', 'iris', 'case studies and my photography', 'built with Next.js',
      'https://ahmed-arfaoui-portfolio.vercel.app'),
 ]
 
 
-def card(narrow, title, artwork, first, second):
-    width, height = (520, 260) if narrow else (1200, 180)
-    drawing, css = artwork()
-    x, y = (24, 188) if narrow else (400, 68)
-    body = [f'<g transform="translate({98 if narrow else 28},{6 if narrow else 14})">{drawing}</g>',
-            text(x, y, title, GREEN, 24, 'font-weight="bold"'),
-            text(x, y + 32, first, FG, 18 if narrow else 20),
-            text(x, y + 60, second, MUTED, 17 if narrow else 18)]
-    if not narrow:
-        body.append(f'<path d="M376 24V156" stroke="{LINE}" stroke-dasharray="4 6"/>')
-        body.append(mono(1140, 100, '-->', BLUE, 18))
+# Dim, middle and bright shades for each scene; the fourth level is always white.
+SHADES = {
+    'globe': ('#1f4e79', '#3b8eea', '#9bd0ff'), 'road': ('#5c2b2e', '#e5534b', '#ffb3ad'),
+    'radar': ('#1d5a2f', '#3fb950', '#a2f5b0'), 'ripple': ('#155e63', '#2bb3c0', '#9df1f5'),
+    'field': ('#3d5a1e', '#7fb83a', '#d5f28f'), 'ticker': ('#6b4a12', '#e3a02f', '#ffdf94'),
+    'iris': ('#4b3a78', '#a37bf0', '#dcc8ff'),
+}
+CARD_FRAMES = 24
+
+
+def card(narrow, title, scene, first, second):
+    width, height = (520, 560) if narrow else (1200, 396)
+    cols, rows, focus = (86, 32, .5) if narrow else (200, 36, .69)
+    # On the wide card the scene fades out towards the text on its left.
+    veil = None if narrow else lambda x: np.clip((x - .4) / .14, 0, 1)
+    shades = (*SHADES[scene], '#ffffff')
+    frames = scenes3d.render(getattr(scenes3d, scene), cols, rows, focus, CARD_FRAMES, veil)
+    body = []
+    for i, levels in enumerate(frames):
+        drawn = ''.join(f'<g fill="{shade}">' + ''.join(run(line, r) for r, line in enumerate(level) if line.strip()) + '</g>'
+                        for shade, level in zip(shades, levels))
+        body.append(f'<g class="k{"" if i else " f0"}" style="animation-delay:{(i - CARD_FRAMES) / 6:.3f}s">{drawn}</g>')
+    longest = max(len(r.rstrip()) for r in pyfiglet.figlet_format(title, width=300).split('\n'))
+    size = min(13, 472 / longest / .6)
+    x, y = (24, 392) if narrow else (32, 150)
+    body.append(figlet(x, y, title, round(size, 2), shades[2]))
+    body.append(text(x, y + 112, first, FG, 19) + text(x, y + 141, second, MUTED, 17))
+    css = f'.k{{opacity:0;font-size:10px;animation:k 4s steps(1) infinite}}@keyframes k{{0%{{opacity:1}}{100 / CARD_FRAMES:.4f}%{{opacity:0}}}}'
     return svg(width, height, body, f'{title}: {first}, {second}.', css)
+
+
+def run(line, row):
+    """One row of scene characters, starting at its first visible one."""
+    body = line.lstrip()
+    start = len(line) - len(body)
+    return (f'<text x="{start * scenes3d.CELL_W}" y="{row * scenes3d.CELL_H + 9}" xml:space="preserve" '
+            f'textLength="{len(body) * scenes3d.CELL_W}">{escape(body, quote=False)}</text>')
 
 
 STOPS = [

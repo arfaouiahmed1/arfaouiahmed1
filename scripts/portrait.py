@@ -11,7 +11,11 @@ OUTLINE = [(122, 205), (124, 140), (142, 95), (180, 68), (215, 63), (265, 75), (
            (36, 350), (36, 325), (90, 297), (138, 281), (138, 272), (124, 250), (121, 222), (133, 214)]
 
 
-def ascii_portrait(cols=84, rows=50):
+# Standard 70-step ramp, darkest first, as used by the ascii-art skill (github.com/neethanwu/ascii-art).
+RAMP = ' .`^",:;Il!i><~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$'
+
+
+def ascii_portrait(cols=112, rows=66):
     image = cv2.imread(str(ROOT / 'scripts/portrait-source.jpg'))
     h, w = image.shape[:2]
     # GrabCut, seeded with a hand-traced outline of this photo (460 px coordinates).
@@ -40,6 +44,5 @@ def ascii_portrait(cols=84, rows=50):
     tone = np.clip((gray - face[0]) / (face[1] - face[0]), 0, 1) * (1 - .65 * fade)
     small = cv2.resize(tone[top:bottom, left:right], (cols, rows), interpolation=cv2.INTER_AREA)
     keep = cv2.resize(person[top:bottom, left:right].astype(np.float32), (cols, rows), interpolation=cv2.INTER_AREA)
-    ramp = ".:-=+*#%@"
-    return [''.join(ramp[int(small[y, x] ** 1.2 * (len(ramp) - 1))] if keep[y, x] > .5 else ' '
+    return [''.join(RAMP[1 + int(small[y, x] ** 1.1 * (len(RAMP) - 2))] if keep[y, x] > .5 else ' '
                     for x in range(cols)) for y in range(rows)]

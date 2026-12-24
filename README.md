@@ -9,7 +9,7 @@ I build browser agents, retrieval and ranking, and forecasting models.
 
 <picture>
   <source media="(max-width: 600px)" srcset="assets/galaxy-narrow.svg">
-  <img src="assets/galaxy.svg" alt="My projects as stars in a rotating galaxy." width="100%">
+  <img src="assets/galaxy.svg" alt="My projects as planets orbiting a spiral galaxy." width="100%">
 </picture>
 
 <a href="https://github.com/arfaouiahmed1/Open-Web-Catcher">
