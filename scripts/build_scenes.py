@@ -1,12 +1,11 @@
 """Build the README's animated ASCII graphics, each in a wide and a phone layout.
 
 Usage: pip install opencv-python-headless numpy && python scripts/build_scenes.py
-All text lives here; repository languages and stars come from docs/github-stats.json.
+All text lives here; repository languages and stars come from scripts/github-stats.json.
 """
 import json
 import math
 import random
-import textwrap
 from html import escape
 
 from portrait import ROOT, ascii_portrait
@@ -18,16 +17,13 @@ FRAMES = 16
 STYLE = '''
 .f{opacity:0;animation:frame 8s steps(1) infinite}
 .type{animation:type 14s ease-out infinite both}
-.hop{opacity:0;animation:hop 3s linear infinite}
-.grow{animation:grow 7s ease-out infinite both;transform-box:fill-box;transform-origin:left}
 .cursor{animation:blink 1.1s steps(1) infinite}
 @keyframes frame{0%{opacity:1}6.25%{opacity:0}}
 @keyframes type{0%{opacity:0}3%,94%{opacity:1}100%{opacity:0}}
-@keyframes hop{0%{opacity:1;transform:translate(0,0)}20%{opacity:1;transform:translate(var(--x),var(--y))}21%,100%{opacity:0}}
-@keyframes grow{0%{transform:scaleX(0)}30%,100%{transform:scaleX(1)}}
 @keyframes blink{50%{opacity:0}}
-@media (prefers-reduced-motion:reduce){.f,.type,.hop,.grow,.cursor{animation:none}.f0{opacity:1}}
 '''
+# Last in the stylesheet, so it wins over every scene's animation.
+STILL = '@media (prefers-reduced-motion:reduce){*{animation:none!important}.f0,.g3{opacity:1}}'
 
 
 def text(x, y, value, fill=FG, size=16, extra=''):
@@ -40,9 +36,9 @@ def mono(x, y, value, fill=FG, size=15, extra=''):
     return text(x, y, value, fill, size, f'textLength="{width}" lengthAdjust="spacingAndGlyphs" {extra}')
 
 
-def svg(width, height, body, label):
+def svg(width, height, body, label, css=''):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}" '
-            f'role="img" aria-label="{escape(label)}" font-family="{FONT}"><style>{STYLE}</style>'
+            f'role="img" aria-label="{escape(label)}" font-family="{FONT}"><style>{STYLE}{css}{STILL}</style>'
             f'<rect width="{width}" height="{height}" rx="8" fill="{BG}"/>\n{"".join(body)}\n</svg>\n')
 
 
@@ -128,105 +124,168 @@ def galaxy(narrow, data):
     return svg(width, height, body, 'Projects as labelled stars in a rotating spiral galaxy made of text characters.')
 
 
-PIPELINES = [
-    ('open-web-catcher', ['console', 'fastapi', 'langgraph', 'specialists', 'browser', 'evidence']),
-    ('pitwall-ml', ['race data', 'polars', 'lightgbm', 'conformal', 'simulator', 'dashboard']),
-    ('huntflow', ['job sources', 'dedupe', 'retrieval', 'langgraph', 'my approval', 'resume run']),
-    ('signalrank', ['cv', 'bm25 + vector', 'rank fusion', 'rerank (opt.)', 'ranking', 'metrics']),
+def art(rows, x=0, y=0, fill=MUTED, extra=''):
+    return ''.join(mono(x, y + i * 17, row, fill, 15, extra) for i, row in enumerate(rows) if row.strip())
+
+
+def move(cls, content, style=''):
+    return f'<g class="{cls}" style="{style}">{content}</g>'
+
+
+# Each artwork draws into a 324 x 140 box and returns (svg, css).
+def spider():
+    web = [r"  \      |      /", r"   \ .---+---. /", r"    X    |    X", r"---+-+---+---+-+---",
+           r"    X    |    X", r"   / '---+---' \ ", r"  /      |      \ "]
+    body = art(web, 72, 16)
+    bug = f'<rect x="-3" y="-13" width="78" height="18" fill="{BG}"/>' + mono(0, 0, '/\\(oo)/\\', GREEN)
+    body += move('crawl', bug)
+    css = ('.crawl{transform:translate(120px,70px);animation:crawl 10s ease-in-out infinite}'
+           '@keyframes crawl{0%,100%{transform:translate(70px,34px)}25%{transform:translate(180px,50px)}'
+           '50%{transform:translate(132px,70px)}75%{transform:translate(84px,116px)}}')
+    return body, css
+
+
+def race():
+    track = ['.' + '-' * 30 + '.'] + ['|' + ' ' * 30 + '|'] * 4 + ["'" + '-' * 30 + "'"]
+    body = art(track, 18, 30) + art(['.' + '-' * 18 + '.', '|    PIT  WALL    |', "'" + '-' * 18 + "'"], 72, 48, LINE)
+    car = mono(-13, 5, 'o=o', GREEN, 15, 'font-weight="bold"')
+    body += move('lap', car)
+    css = ('.lap{transform:translate(40px,30px);animation:lap 4s linear infinite}'
+           '@keyframes lap{0%{transform:translate(36px,30px)}38%{transform:translate(282px,30px)}'
+           '50%{transform:translate(297px,115px)}88%{transform:translate(36px,115px)}100%{transform:translate(36px,30px)}}')
+    return body, css
+
+
+def gate():
+    body = art(['=' * 36], 0, 116) + art([' o ' * 12], 0, 133)
+    body += art(['.------.', '|  OK  |', "'-.  .-'", '  \\/'], 126, 8, BLUE)
+    for i in range(2):
+        letter = art(['.----.', r'| \/ |', "'----'"], 0, 72, FG)
+        body += move('mail', letter, f'animation-delay:{-i * 3}s')
+    css = ('.mail{animation:mail 6s linear infinite}'
+           '@keyframes mail{0%{transform:translateX(0)}30%,62%{transform:translateX(96px)}100%{transform:translateX(270px)}}')
+    return body, css
+
+
+def ranking():
+    bars = [('cv-a', 9, 2), ('cv-b', 22, 0), ('cv-c', 14, 1), ('cv-d', 5, 3)]
+    body, css = '', ''
+    for i, (name, score, rank) in enumerate(bars):
+        row = mono(36, 36 + i * 26, name, FG) + mono(90, 36 + i * 26, '#' * score, GREEN if rank == 0 else BLUE)
+        body += move(f'r{i}', row)
+        shift = (rank - i) * 26
+        css += (f'.r{i}{{animation:r{i} 6s ease-in-out infinite}}'
+                f'@keyframes r{i}{{0%,20%,100%{{transform:translateY(0)}}45%,85%{{transform:translateY({shift}px)}}}}')
+    return body, css
+
+
+def farm():
+    stages = [['      ', '      ', '  .   '], ['      ', '  v   ', '  |   '], ['  Y   ', r' \|/  ', '  |   '], [r' @Y@  ', r' \|/  ', '  |   ']]
+    body = ''
+    for n, stage in enumerate(stages):
+        plants = art([line * 6 for line in stage], 0, 82, GREEN)
+        body += move(f'g{" g3" if n == 3 else ""}', plants, f'animation-delay:{n * 2 - 8}s')
+    body += art(['^' * 36], 0, 133)
+    drone = art(['-o-   -o-', r'  \[#]/', '   : :'], 0, 14, BLUE)
+    body += move('drone', drone)
+    css = ('.g{opacity:0;animation:grow 8s steps(1) infinite}@keyframes grow{0%{opacity:1}25%{opacity:0}}'
+           '.drone{transform:translateX(100px);animation:fly 7s ease-in-out infinite alternate}'
+           '@keyframes fly{from{transform:translateX(0)}to{transform:translateX(240px)}}')
+    return body, css
+
+
+def ticker():
+    body = art(['.' + '-' * 34 + '.', '|  NEWSBOT            [ on air ]  |', '|' + '-' * 34 + '|', '|' + ' ' * 34 + '|',
+                '|' + '-' * 34 + '|', "'" + '-' * 34 + "'"], 0, 30)
+    strip = 'ask > summarise > compare > cite sources >   '
+    body += f'<svg x="9" y="66" width="306" height="24">{move("tick", mono(0, 17, strip * 3, FG))}</svg>'
+    css = f'.tick{{animation:tick 9s linear infinite}}@keyframes tick{{to{{transform:translateX(-{len(strip) * 9}px)}}}}'
+    return body, css
+
+
+def camera():
+    body = art(['      _______', ' ____|  [_]  |______', '|     .-----.    o  |', "|    /  .-.  \\      |",
+                '|   |  ( O )  |     |', "|    \\  '-'  /      |", "|_____'-----'_______|"], 66, 32, FG)
+    body += move('flash', art([r'\ | /', '-- * --', r'/ | \ '], 243, 16, GREEN))
+    css = '.flash{animation:flash 3s steps(1) infinite}@keyframes flash{0%{opacity:1}12%{opacity:0}24%{opacity:1}36%,100%{opacity:0}}'
+    return body, css
+
+
+PROJECTS = [
+    ('open-web-catcher', 'Open Web Catcher', spider, 'browser agents that collect evidence', '126 runs, 97.6% tool-call success',
+     'https://github.com/arfaouiahmed1/Open-Web-Catcher'),
+    ('pitwall-ml', 'PitWall ML', race, 'lap-time forecasts and race strategy', '1.27 s mean error on 3931 test laps',
+     'https://github.com/arfaouiahmed1/PitWall-ML'),
+    ('huntflow', 'HuntFlow', gate, 'job applications from my own evidence', 'nothing moves on without my approval',
+     'https://github.com/arfaouiahmed1/huntflow'),
+    ('signalrank', 'SignalRank', ranking, 'matches CVs to jobs', 'BM25, full-text and vector search',
+     'https://github.com/arfaouiahmed1/signalrank'),
+    ('farmwise', 'FarmWise', farm, 'crop and disease vision, a team project', 'YOLOv8, CatBoost, Gemma and FAISS',
+     'https://github.com/arfaouiahmed1/Data-Farmers-FarmWise-4DS3'),
+    ('newsbot', 'NewsBot AI', ticker, 'news app with a Gemini assistant', 'runs on sample articles',
+     'https://github.com/arfaouiahmed1/NewBot-AI'),
+    ('portfolio', 'Portfolio', camera, 'case studies and my photography', 'built with Next.js',
+     'https://ahmed-arfaoui-portfolio.vercel.app'),
 ]
 
 
-def pipelines(narrow):
-    width, height = (520, 930) if narrow else (1200, 505)
-    body = [heading(width, 'how data moves')]
-
-    def box(x, y, stage):
-        return (mono(x, y, '+---------------+', MUTED) + mono(x, y + 17, '|' + stage.center(15) + '|')
-                + mono(x, y + 34, '+---------------+', MUTED))
-
-    def packet(x, y, dx, dy, delay):
-        return (f'<g class="hop" style="--x:{dx}px;--y:{dy}px;animation-delay:{delay:.1f}s">'
-                f'{mono(x, y, "o", GREEN, 18)}</g>')
-
-    for number, (name, stages) in enumerate(PIPELINES):
-        if narrow:
-            x, top = 60 + (number % 2) * 255, 70 + (number // 2) * 430
-            body.append(text(x + 76, top, name, BLUE, 16, 'text-anchor="middle" font-weight="bold"'))
-            for i, stage in enumerate(stages):
-                y = top + 24 + i * 66
-                body.append(box(x, y, stage))
-                if i < len(stages) - 1:
-                    body.append(text(x + 76, y + 54, 'v', BLUE, 15, 'text-anchor="middle"'))
-                    body.append(packet(x + 96, y + 46, 0, 12, i * .6 + number * .2))
-        else:
-            y = 80 + number * 108
-            body.append(mono(24, y, name, BLUE, extra='font-weight="bold"'))
-            for i, stage in enumerate(stages):
-                x = 24 + i * 199
-                body.append(box(x, y + 22, stage))
-                if i < len(stages) - 1:
-                    body.append(mono(x + 156, y + 39, '---->', BLUE))
-                    body.append(packet(x + 156, y + 36, 32, 0, i * .6 + number * .2))
-    return svg(width, height, body, 'Stages of Open Web Catcher, PitWall ML, HuntFlow and SignalRank, with data moving between them.')
+def card(narrow, title, artwork, first, second):
+    width, height = (520, 260) if narrow else (1200, 180)
+    drawing, css = artwork()
+    x, y = (24, 188) if narrow else (400, 68)
+    body = [f'<g transform="translate({98 if narrow else 28},{6 if narrow else 14})">{drawing}</g>',
+            text(x, y, title, GREEN, 24, 'font-weight="bold"'),
+            text(x, y + 32, first, FG, 18 if narrow else 20),
+            text(x, y + 60, second, MUTED, 17 if narrow else 18)]
+    if not narrow:
+        body.append(f'<path d="M376 24V156" stroke="{LINE}" stroke-dasharray="4 6"/>')
+        body.append(mono(1140, 100, '-->', BLUE, 18))
+    return svg(width, height, body, f'{title}: {first}, {second}.', css)
 
 
-def calibration(narrow):
-    width, height = (520, 280) if narrow else (1200, 270)
-    cells = 34 if narrow else 80
-    body = [heading(width, 'pitwall-ml calibration, 3931 test laps')]
-    groups = [('coverage of the nominal 80% interval', 100, [('raw', 58.4, '58.4%'), ('calibrated', 78.6, '78.6%')]),
-              ('mean interval width', 3, [('raw', 1.20, '1.20 s'), ('calibrated', 2.26, '2.26 s')])]
-    y = 74
-    for title, top, bars in groups:
-        body.append(text(24, y, title, BLUE))
-        for label, value, shown in bars:
-            y += 30
-            x = 135
-            body.append(mono(24, y, label, FG) + mono(x, y, '.' * cells, LINE))
-            body.append(f'<g class="grow">{mono(x, y, "#" * round(value / top * cells), GREEN if label == "calibrated" else MUTED)}</g>')
-            body.append(mono(x + cells * 9 + 14, y, shown))
-        y += 48
-    return svg(width, height, body,
-               'Coverage rises from 58.4% to 78.6% while mean interval width grows from 1.20 to 2.26 seconds.')
-
-
-CAREER = [
-    ('now', '2026', 'looking for AI/ML engineering work'),
-    ('soft-stars', 'Dec 2025 - Jun 2026', 'agentic systems intern, built Open Web Catcher'),
-    ('vermeg', 'Aug - Sep 2025', 'data science intern, XML configs to Java'),
-    ('esprit-lab', 'Jun - Aug 2025', 'data science intern, FastAPI, RAG, clustering'),
-    ('cmr-tunisie', 'Jul - Aug 2024', 'BI intern, sales forecasting'),
-    ('esprit', '2022 - 2026', 'software engineering, data science and AI, Mention Excellent'),
-    ('ipeib', '2019 - 2022', 'maths and physics prep, then changed direction'),
+STOPS = [
+    ('school', '2019 - 2026', 'maths prep, then', 'software and AI'),
+    ('CMR Tunisie', 'Jul - Aug 2024', 'sales forecasting', 'ARIMA to Prophet'),
+    ('ESPRIT', 'Jun - Aug 2025', 'silhouette +15%', 'under 200 ms'),
+    ('VERMEG', 'Aug - Sep 2025', '50+ XML to Java', '90% accurate'),
+    ('Soft Stars', 'Dec 25 - Jun 26', 'built Open Web', 'Catcher'),
+    ('next stop', '2026', 'looking for', 'AI/ML work'),
 ]
 
 
-def career(narrow):
-    width = 520 if narrow else 1200
-    body = [heading(width, 'path so far')]
-    y = 72
-    for i, (ref, when, message) in enumerate(CAREER):
-        colour = GREEN if ref == 'now' else BLUE
-        entry = mono(24, y, '*', GREEN) + mono(44, y, ref, colour, extra='font-weight="bold"')
-        if narrow:
-            lines = textwrap.wrap(message, 49)
-            entry += mono(170, y, when, MUTED)
-            entry += ''.join(mono(44, y + 22 + n * 20, line) for n, line in enumerate(lines))
-            used = 34 + len(lines) * 20
-        else:
-            entry += mono(190, y, when, MUTED) + mono(400, y, message)
-            used = 40
-        if i < len(CAREER) - 1:
-            entry += ''.join(mono(24, y + step, '|', MUTED) for step in range(20, used, 20))
-        body.append(typed(len(CAREER) - i, entry, .45))
-        y += used
-    return svg(width, y + 4, body, 'Career from IPEIB and ESPRIT through four internships to looking for work.')
+def journey(narrow):
+    width, height = (520, 640) if narrow else (1200, 300)
+    body = [heading(width, 'internship line')]
+    # The train waits at each station, then runs to the next one.
+    step = 100 / len(STOPS)
+    points = [(0, i * 96) if narrow else (i * 196, 0) for i in range(len(STOPS))]
+    frames = ''.join(f'{i * step:.1f}%,{i * step + step * .6:.1f}%{{transform:translate({x}px,{y}px)}}' for i, (x, y) in enumerate(points))
+    css = f'.train{{animation:ride 18s ease-in-out infinite}}@keyframes ride{{{frames}}}'
+    if narrow:
+        body.append(''.join(mono(54, 76 + n * 16, '||', LINE) for n in range(33)))
+        for i, (name, dates, first, second) in enumerate(STOPS):
+            y = 82 + i * 96
+            body.append(mono(49, y, '(o)', GREEN) + text(100, y, name, BLUE, 18, 'font-weight="bold"')
+                        + text(300, y, dates, MUTED, 15) + text(100, y + 26, f'{first} {second}', FG, 16))
+        body.append(move('train', f'<rect x="42" y="66" width="42" height="36" fill="{BG}"/>' + art(['[##]', ' vv '], 45, 80, FG)))
+    else:
+        body.append(mono(24, 150, '=' * 128, MUTED) + mono(24, 164, ' |  ' * 32, LINE))
+        for i, (name, dates, first, second) in enumerate(STOPS):
+            x = 110 + i * 196
+            body.append(text(x, 196, '(o)', GREEN, 16, 'text-anchor="middle"'))
+            for n, (line, colour) in enumerate(((name, BLUE), (dates, MUTED), (first, FG), (second, FG))):
+                body.append(text(x, 222 + n * 20, line, colour, 16 if n == 0 else 14, 'text-anchor="middle"'))
+        train = art(['    o O', ' __||____   ____', '|  [][]  |-|[][]|>', " 'o----o'   'o--o'"], 14, 88, FG)
+        body.append(move('train', train))
+    label = 'A train runs from school through internships at CMR Tunisie, ESPRIT, VERMEG and Soft Stars to looking for AI/ML work.'
+    return svg(width, height, body, label, css)
 
 
 def main():
-    data = json.loads((ROOT / 'docs/github-stats.json').read_text())
-    scenes = {'hero': hero, 'galaxy': lambda narrow: galaxy(narrow, data), 'pipelines': pipelines,
-              'calibration': calibration, 'career': career}
+    data = json.loads((ROOT / 'scripts/github-stats.json').read_text())
+    scenes = {'hero': hero, 'galaxy': lambda narrow: galaxy(narrow, data), 'journey': journey}
+    for slug, title, artwork, first, second, _ in PROJECTS:
+        scenes[f'card-{slug}'] = lambda narrow, args=(title, artwork, first, second): card(narrow, *args)
     for name, build in scenes.items():
         (ROOT / f'assets/{name}.svg').write_text(build(False))
         (ROOT / f'assets/{name}-narrow.svg').write_text(build(True))
