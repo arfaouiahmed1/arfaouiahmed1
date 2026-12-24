@@ -40,8 +40,13 @@ def stamp(g, chars, white, rows, x, y, lit=True):
                 white[r, c] = lit
 
 
+# The Open Web Catcher agents, in working order, clockwise from the top left.
+AGENTS = ('classify', 'landing', 'player', 'frames', 'provider', 'report')
+
+
 def globe(g, t):
-    R = g.h * .44
+    """Agents take turns working on the web; the stream link appears once the frames are open."""
+    R = g.h * .31
     d2 = (g.x ** 2 + g.y ** 2) / R ** 2
     on = d2 < 1
     z = np.sqrt(np.clip(1 - d2, 0, 1))
@@ -56,17 +61,24 @@ def globe(g, t):
     web = (np.abs(np.mod(lon * 12 / TAU + .5, 1) - .5) * np.cos(lat) < .045) | (np.abs(np.mod(lat * 12 / TAU + .5, 1) - .5) < .06)
     lum = np.where(on & web, np.maximum(lum, .28 + .4 * light), lum)
     lum = np.where((d2 >= 1) & (d2 < 1.09), .1, lum)
-    white = np.zeros_like(on)
-    for k, (incline, speed) in enumerate(((.5, 1), (-.7, 1), (1.3, 2))):
-        for tail in range(26):
-            a = TAU * (speed * t + k / 3) - tail * .045
-            ox, oy, oz = np.cos(a), np.sin(a) * np.sin(incline) * .9, np.sin(a) * np.cos(incline)
-            if oz > 0 or ox ** 2 + oy ** 2 > .8:
-                spot = g.blank.copy()
-                g.plot(spot, [ox * R * 1.28], [oy * R * 1.28], max(.12, 1 - tail / 26))
-                lum = np.maximum(lum, spot)
-                white |= (spot > .8)
-    return lum, white, None
+    white, labels = np.zeros_like(on), []
+    step = int(t * len(AGENTS))
+    part = t * len(AGENTS) - step
+    spots = [(g.h * .59 * np.cos(a), g.h * .44 * np.sin(a)) for a in np.radians([-120, -60, 0, 60, 120, 180])]
+    for k, (name, (x, y)) in enumerate(zip(AGENTS, spots)):
+        active = k == step
+        if active:
+            # A beam runs between the working agent and the globe.
+            along = np.linspace(.18, 1 - R * .8 / np.hypot(x, y), 60)
+            pulse = np.mod(along * 3 - part * 3, 1) < .5
+            beam = g.blank.copy()
+            g.plot(beam, x * (1 - along), y * (1 - along), np.where(pulse, 1, .4))
+            lum = np.maximum(lum, beam)
+            white |= beam > .9
+        labels.append(([f'[ {name} ]' if active else f'  {name}  '], x, y, active))
+    if step >= AGENTS.index('provider'):
+        labels.append((['+----------+', '|  *.m3u8  |', '+----------+'], 0, 0))
+    return lum, white, labels
 
 
 def road(g, t):
