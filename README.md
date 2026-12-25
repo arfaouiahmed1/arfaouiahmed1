@@ -183,6 +183,6 @@
   <source media="(max-width: 600px) and (prefers-reduced-motion: reduce)" srcset="assets/github-night-narrow-still.webp">
   <source media="(max-width: 600px)" srcset="assets/github-night-narrow.webp">
   <source media="(prefers-reduced-motion: reduce)" srcset="assets/github-night-still.webp">
-  <img src="assets/github-night.webp" alt="Public GitHub activity on 25 Dec 2026: 323 commits, 35 pull requests (29 merged), 9 repositories." width="100%">
+  <img src="assets/github-night.webp" alt="Public GitHub activity on 25 Dec 2026: 324 commits, 36 pull requests (30 merged), 9 repositories." width="100%">
 </picture>
 </a>
