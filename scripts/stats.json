@@ -1,18 +1,18 @@
 {
-  "observed": "25 Dec 2026",
-  "commits": 324,
-  "pull_requests": 36,
-  "merged": 30,
+  "observed": "28 Dec 2026",
+  "commits": 493,
+  "pull_requests": 54,
+  "merged": 47,
   "repositories": 9,
   "commits_by_repository": {
     "signalrank": 7,
     "newsbot": 16,
-    "repforge": 30,
-    "huntflow": 65,
+    "repforge": 196,
+    "huntflow": 67,
     "farmwise": 86,
     "awcc": 69,
     "pitwall": 30,
-    "profile": 13,
+    "profile": 14,
     "pursivo": 1
   }
 }
